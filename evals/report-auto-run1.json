@@ -1,0 +1,161 @@
+{
+  "id": "eval_4c2fd3d95a",
+  "name": "Free-pool auto \u00b7 40 cases",
+  "model": "auto",
+  "extractor": "freellmapi",
+  "dataset_version": "fr-evals-v1",
+  "split": "all",
+  "total_cases": 40,
+  "created_at": "2026-12-17T07:07:07.979310Z",
+  "metrics": {
+    "field_accuracy": 0.9,
+    "critical_field_recall": 0.9,
+    "flag_precision": 0.871,
+    "flag_recall": 0.871,
+    "decision_accuracy": 0.9,
+    "clean_pass_rate": 1.0,
+    "avg_latency_ms": 12225,
+    "p95_latency_ms": 45483,
+    "total_tokens": 85237,
+    "failed_cases": 4
+  },
+  "slices": [
+    {
+      "name": "clean",
+      "total": 9,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": null,
+      "flag_recall": null,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": 1.0
+    },
+    {
+      "name": "date-order",
+      "total": 2,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "duplicate",
+      "total": 4,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "format",
+      "total": 14,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": 1.0
+    },
+    {
+      "name": "load-record",
+      "total": 16,
+      "field_accuracy": 0.8125,
+      "critical_field_recall": 0.8125,
+      "flag_precision": 0.8125,
+      "flag_recall": 0.8125,
+      "decision_accuracy": 0.8125,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "missing",
+      "total": 5,
+      "field_accuracy": 0.8,
+      "critical_field_recall": 0.8,
+      "flag_precision": 0.8,
+      "flag_recall": 0.8,
+      "decision_accuracy": 0.8,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "multi-flag",
+      "total": 2,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "total-mismatch",
+      "total": 6,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "untrusted",
+      "total": 2,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    }
+  ],
+  "failures": [
+    {
+      "case_id": "fr-015",
+      "title": "Rate differs from load record",
+      "tags": [
+        "rate-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Free model call failed (ReadTimeout)."
+    },
+    {
+      "case_id": "fr-018",
+      "title": "Rate mismatch on short-haul load",
+      "tags": [
+        "rate-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after one repair attempt."
+    },
+    {
+      "case_id": "fr-025",
+      "title": "Carrier mismatch: Harbor Haulers",
+      "tags": [
+        "carrier-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['CARRIER_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after one repair attempt."
+    },
+    {
+      "case_id": "fr-030",
+      "title": "Missing weight",
+      "tags": [
+        "missing-field",
+        "missing"
+      ],
+      "expected": "needs_review; flags=['MISSING_FIELD']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after one repair attempt."
+    }
+  ],
+  "notes": "FreeLLMAPI auto-routes across free models; per-case routed models vary."
+}

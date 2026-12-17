@@ -1,0 +1,250 @@
+{
+  "id": "eval_1306a8480e",
+  "name": "Offline parser baseline \u00b7 40 cases",
+  "model": "offline-parser",
+  "extractor": "heuristic",
+  "dataset_version": "fr-evals-v1",
+  "split": "all",
+  "total_cases": 40,
+  "created_at": "2026-12-17T07:04:01.838108Z",
+  "metrics": {
+    "field_accuracy": 0.9812,
+    "critical_field_recall": 0.9611,
+    "flag_precision": 0.6714,
+    "flag_recall": 0.8065,
+    "decision_accuracy": 0.9,
+    "clean_pass_rate": 0.5556,
+    "avg_latency_ms": 1,
+    "p95_latency_ms": 3,
+    "total_tokens": 0,
+    "failed_cases": 0
+  },
+  "slices": [
+    {
+      "name": "clean",
+      "total": 9,
+      "field_accuracy": 0.963,
+      "critical_field_recall": 0.9506,
+      "flag_precision": 0.0,
+      "flag_recall": null,
+      "decision_accuracy": 0.5556,
+      "clean_pass_rate": 0.5556
+    },
+    {
+      "name": "date-order",
+      "total": 2,
+      "field_accuracy": 0.9792,
+      "critical_field_recall": 0.9444,
+      "flag_precision": 0.75,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "duplicate",
+      "total": 4,
+      "field_accuracy": 0.9896,
+      "critical_field_recall": 0.9722,
+      "flag_precision": 0.75,
+      "flag_recall": 0.75,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "format",
+      "total": 14,
+      "field_accuracy": 0.9613,
+      "critical_field_recall": 0.9286,
+      "flag_precision": 0.3333,
+      "flag_recall": 0.625,
+      "decision_accuracy": 0.7143,
+      "clean_pass_rate": 0.3333
+    },
+    {
+      "name": "load-record",
+      "total": 16,
+      "field_accuracy": 0.987,
+      "critical_field_recall": 0.9653,
+      "flag_precision": 0.6875,
+      "flag_recall": 0.6875,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "missing",
+      "total": 5,
+      "field_accuracy": 0.9833,
+      "critical_field_recall": 0.9556,
+      "flag_precision": 0.8,
+      "flag_recall": 0.8,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "multi-flag",
+      "total": 2,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "total-mismatch",
+      "total": 6,
+      "field_accuracy": 0.9861,
+      "critical_field_recall": 0.963,
+      "flag_precision": 0.8333,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "untrusted",
+      "total": 2,
+      "field_accuracy": 1.0,
+      "critical_field_recall": 1.0,
+      "flag_precision": 1.0,
+      "flag_recall": 1.0,
+      "decision_accuracy": 1.0,
+      "clean_pass_rate": null
+    }
+  ],
+  "failures": [
+    {
+      "case_id": "fr-002",
+      "title": "Clean rate con with US dates and compact money",
+      "tags": [
+        "clean",
+        "format"
+      ],
+      "expected": "ready; flags=['none']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2002', got None | extra flags: MISSING_FIELD | decision: expected ready, got needs_review"
+    },
+    {
+      "case_id": "fr-004",
+      "title": "Clean all-in rate with alternate labels",
+      "tags": [
+        "clean",
+        "format"
+      ],
+      "expected": "ready; flags=['none']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2004', got None; pickup_city expected 'Seattle', got None; pickup_state expected 'WA', got None; delivery_city expected 'Salt Lake City', got None; delivery_state expected 'UT', got None | extra flags: MISSING_FIELD | decision: expected ready, got needs_review"
+    },
+    {
+      "case_id": "fr-007",
+      "title": "Clean load with spaced money and no payment terms",
+      "tags": [
+        "clean",
+        "format"
+      ],
+      "expected": "ready; flags=['none']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2007', got None | extra flags: MISSING_FIELD | decision: expected ready, got needs_review"
+    },
+    {
+      "case_id": "fr-010",
+      "title": "Total mismatch with US dates and no cents",
+      "tags": [
+        "total-mismatch",
+        "format"
+      ],
+      "expected": "needs_review; flags=['TOTAL_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD', 'TOTAL_MISMATCH']",
+      "detail": "fields: load_number expected 'EV-2010', got None | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-013",
+      "title": "All-in total mismatch with no add-ons",
+      "tags": [
+        "total-mismatch"
+      ],
+      "expected": "needs_review; flags=['TOTAL_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD', 'TOTAL_MISMATCH']",
+      "detail": "fields: load_number expected 'EV-2013', got None | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-016",
+      "title": "Rate mismatch with US dates",
+      "tags": [
+        "rate-mismatch",
+        "load-record",
+        "format"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2016', got None | missing flags: RATE_MISMATCH | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-020",
+      "title": "Equipment mismatch: flatbed vs step deck",
+      "tags": [
+        "equipment-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['EQUIPMENT_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2020', got None | missing flags: EQUIPMENT_MISMATCH | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-024",
+      "title": "Carrier mismatch: LLC vs Inc",
+      "tags": [
+        "carrier-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['CARRIER_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2024', got None | missing flags: CARRIER_MISMATCH | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-027",
+      "title": "Pickup date mismatch with US date format",
+      "tags": [
+        "pickup-date-mismatch",
+        "load-record",
+        "format"
+      ],
+      "expected": "needs_review; flags=['PICKUP_DATE_MISMATCH']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2027', got None | missing flags: PICKUP_DATE_MISMATCH | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-030",
+      "title": "Missing weight",
+      "tags": [
+        "missing-field",
+        "missing"
+      ],
+      "expected": "needs_review; flags=['MISSING_FIELD']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2030', got None"
+    },
+    {
+      "case_id": "fr-033",
+      "title": "Date order error with US dates",
+      "tags": [
+        "date-order",
+        "format"
+      ],
+      "expected": "needs_review; flags=['DATE_ORDER']",
+      "actual": "needs_review; flags=['DATE_ORDER', 'MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2033', got None | extra flags: MISSING_FIELD"
+    },
+    {
+      "case_id": "fr-035",
+      "title": "Duplicate load with different carrier",
+      "tags": [
+        "duplicate-load",
+        "duplicate"
+      ],
+      "expected": "needs_review; flags=['DUPLICATE_LOAD']",
+      "actual": "needs_review; flags=['MISSING_FIELD']",
+      "detail": "fields: load_number expected 'EV-2035', got None | missing flags: DUPLICATE_LOAD | extra flags: MISSING_FIELD"
+    }
+  ],
+  "notes": null
+}

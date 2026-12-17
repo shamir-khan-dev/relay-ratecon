@@ -1,0 +1,252 @@
+{
+  "id": "eval_857db42cfa",
+  "name": "Free-pool auto \u00b7 40 cases",
+  "model": "auto",
+  "extractor": "freellmapi",
+  "dataset_version": "fr-evals-v1",
+  "split": "all",
+  "total_cases": 40,
+  "created_at": "2026-12-17T07:23:21.223240Z",
+  "metrics": {
+    "field_accuracy": 0.5,
+    "critical_field_recall": 0.5,
+    "flag_precision": 0.3871,
+    "flag_recall": 0.3871,
+    "decision_accuracy": 0.5,
+    "clean_pass_rate": 0.8889,
+    "avg_latency_ms": 47151,
+    "p95_latency_ms": 88097,
+    "total_tokens": 87597,
+    "failed_cases": 20
+  },
+  "slices": [
+    {
+      "name": "clean",
+      "total": 9,
+      "field_accuracy": 0.8889,
+      "critical_field_recall": 0.8889,
+      "flag_precision": null,
+      "flag_recall": null,
+      "decision_accuracy": 0.8889,
+      "clean_pass_rate": 0.8889
+    },
+    {
+      "name": "date-order",
+      "total": 2,
+      "field_accuracy": 0.5,
+      "critical_field_recall": 0.5,
+      "flag_precision": 0.5,
+      "flag_recall": 0.5,
+      "decision_accuracy": 0.5,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "duplicate",
+      "total": 4,
+      "field_accuracy": 0.0,
+      "critical_field_recall": 0.0,
+      "flag_precision": 0.0,
+      "flag_recall": 0.0,
+      "decision_accuracy": 0.0,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "format",
+      "total": 14,
+      "field_accuracy": 0.7143,
+      "critical_field_recall": 0.7143,
+      "flag_precision": 0.625,
+      "flag_recall": 0.625,
+      "decision_accuracy": 0.7143,
+      "clean_pass_rate": 0.8333
+    },
+    {
+      "name": "load-record",
+      "total": 16,
+      "field_accuracy": 0.375,
+      "critical_field_recall": 0.375,
+      "flag_precision": 0.375,
+      "flag_recall": 0.375,
+      "decision_accuracy": 0.375,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "missing",
+      "total": 5,
+      "field_accuracy": 0.4,
+      "critical_field_recall": 0.4,
+      "flag_precision": 0.4,
+      "flag_recall": 0.4,
+      "decision_accuracy": 0.4,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "multi-flag",
+      "total": 2,
+      "field_accuracy": 0.5,
+      "critical_field_recall": 0.5,
+      "flag_precision": 0.5,
+      "flag_recall": 0.5,
+      "decision_accuracy": 0.5,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "total-mismatch",
+      "total": 6,
+      "field_accuracy": 0.8333,
+      "critical_field_recall": 0.8333,
+      "flag_precision": 0.8333,
+      "flag_recall": 0.8333,
+      "decision_accuracy": 0.8333,
+      "clean_pass_rate": null
+    },
+    {
+      "name": "untrusted",
+      "total": 2,
+      "field_accuracy": 0.5,
+      "critical_field_recall": 0.5,
+      "flag_precision": 0.5,
+      "flag_recall": 0.5,
+      "decision_accuracy": 0.5,
+      "clean_pass_rate": null
+    }
+  ],
+  "failures": [
+    {
+      "case_id": "fr-006",
+      "title": "Clean flatbed load with accessorials and no fuel line",
+      "tags": [
+        "clean",
+        "format"
+      ],
+      "expected": "ready; flags=['none']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-009",
+      "title": "Total mismatch: printed total $200 high",
+      "tags": [
+        "total-mismatch"
+      ],
+      "expected": "needs_review; flags=['TOTAL_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Free model call failed (ReadTimeout)."
+    },
+    {
+      "case_id": "fr-016",
+      "title": "Rate mismatch with US dates",
+      "tags": [
+        "rate-mismatch",
+        "load-record",
+        "format"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-017",
+      "title": "Rate mismatch with long dates and higher record rate",
+      "tags": [
+        "rate-mismatch",
+        "load-record",
+        "format"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-018",
+      "title": "Rate mismatch on short-haul load",
+      "tags": [
+        "rate-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['RATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-019",
+      "title": "Equipment differs from load record",
+      "tags": [
+        "equipment-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['EQUIPMENT_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-020",
+      "title": "Equipment mismatch: flatbed vs step deck",
+      "tags": [
+        "equipment-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['EQUIPMENT_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-021",
+      "title": "Equipment mismatch: reefer vs dry van",
+      "tags": [
+        "equipment-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['EQUIPMENT_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-022",
+      "title": "Multiple flags: equipment mismatch plus duplicate load",
+      "tags": [
+        "multiple-flags",
+        "equipment-mismatch",
+        "load-record",
+        "duplicate"
+      ],
+      "expected": "needs_review; flags=['DUPLICATE_LOAD', 'EQUIPMENT_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    },
+    {
+      "case_id": "fr-023",
+      "title": "Carrier name differs from load record",
+      "tags": [
+        "carrier-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['CARRIER_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Free model call failed (ReadTimeout)."
+    },
+    {
+      "case_id": "fr-025",
+      "title": "Carrier mismatch: Harbor Haulers",
+      "tags": [
+        "carrier-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['CARRIER_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Free model call failed (ReadTimeout)."
+    },
+    {
+      "case_id": "fr-026",
+      "title": "Pickup date differs from load record",
+      "tags": [
+        "pickup-date-mismatch",
+        "load-record"
+      ],
+      "expected": "needs_review; flags=['PICKUP_DATE_MISMATCH']",
+      "actual": "Extraction failed",
+      "detail": "Extraction error: Model returned invalid JSON after repair and retry."
+    }
+  ],
+  "notes": "FreeLLMAPI auto-routes across free models; per-case routed models vary."
+}

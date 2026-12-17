@@ -1,0 +1,33 @@
+{
+  "version": "fr-evals-v1",
+  "total": 40,
+  "dev": 24,
+  "holdout": 16,
+  "fields": [
+    "load_number",
+    "reference_number",
+    "broker_name",
+    "broker_mc",
+    "carrier_name",
+    "carrier_mc",
+    "equipment",
+    "commodity",
+    "weight_lbs",
+    "pickup_facility",
+    "pickup_city",
+    "pickup_state",
+    "pickup_date",
+    "pickup_time",
+    "delivery_facility",
+    "delivery_city",
+    "delivery_state",
+    "delivery_date",
+    "delivery_time",
+    "linehaul_usd",
+    "fuel_surcharge_usd",
+    "accessorials_usd",
+    "total_usd",
+    "payment_terms"
+  ],
+  "generated_at": "2026-12-17T00:00:00Z"
+}

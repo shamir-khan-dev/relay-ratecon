@@ -1,0 +1,18 @@
+{
+  "samples": [
+    {
+      "id": "upload-clean",
+      "file": "RC-1047_upload_clean.pdf",
+      "title": "Clean rate confirmation",
+      "description": "Digital rate con · matches TMS load record",
+      "tag": "Should be ready"
+    },
+    {
+      "id": "upload-exception",
+      "file": "RC-1048_upload_exception.pdf",
+      "title": "Total does not add up",
+      "description": "Printed total is $300 higher than the line items",
+      "tag": "Should be flagged"
+    }
+  ]
+}

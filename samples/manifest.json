@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-17T00:00:00Z",
+  "load_records": [
+    {
+      "load_number": "RC-1040",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Cascade Carrier LLC",
+      "equipment": "53' Dry Van",
+      "pickup_date": "2026-12-15",
+      "delivery_date": "2026-12-16",
+      "total_usd": 2700.0,
+      "reference_number": "PO-77118"
+    },
+    {
+      "load_number": "RC-1041",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Blue Ridge Logistics",
+      "equipment": "53' Reefer",
+      "pickup_date": "2026-12-16",
+      "delivery_date": "2026-12-18",
+      "total_usd": 2680.0,
+      "reference_number": "PO-77122"
+    },
+    {
+      "load_number": "RC-1042",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Cascade Carrier LLC",
+      "equipment": "53' Dry Van",
+      "pickup_date": "2026-12-18",
+      "delivery_date": "2026-12-19",
+      "total_usd": 2700.0,
+      "reference_number": "PO-77120"
+    },
+    {
+      "load_number": "RC-1043",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Silverline Transport",
+      "equipment": "53' Reefer",
+      "pickup_date": "2026-12-19",
+      "delivery_date": "2026-12-21",
+      "total_usd": 5000.0,
+      "reference_number": "PO-77131"
+    },
+    {
+      "load_number": "RC-1044",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Harbor Haulers LLC",
+      "equipment": "Flatbed",
+      "pickup_date": "2026-12-20",
+      "delivery_date": "2026-12-22",
+      "total_usd": 4050.0,
+      "reference_number": "PO-77135"
+    },
+    {
+      "load_number": "RC-1045",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Sierra Freight LLC",
+      "equipment": "53' Dry Van",
+      "pickup_date": "2026-12-21",
+      "delivery_date": "2026-12-23",
+      "total_usd": 2350.0,
+      "reference_number": "PO-77140"
+    },
+    {
+      "load_number": "RC-1046",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Cascade Carrier LLC",
+      "equipment": "53' Dry Van",
+      "pickup_date": "2026-12-22",
+      "delivery_date": "2026-12-23",
+      "total_usd": 2550.0,
+      "reference_number": "PO-77144"
+    },
+    {
+      "load_number": "RC-1047",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Blue Ridge Logistics",
+      "equipment": "53' Dry Van",
+      "pickup_date": "2026-12-27",
+      "delivery_date": "2026-12-28",
+      "total_usd": 2300.0,
+      "reference_number": "PO-77150"
+    },
+    {
+      "load_number": "RC-1048",
+      "broker_name": "Northline Freight",
+      "carrier_name": "Silverline Transport",
+      "equipment": "53' Reefer",
+      "pickup_date": "2026-12-28",
+      "delivery_date": "2026-12-30",
+      "total_usd": 2150.0,
+      "reference_number": "PO-77155"
+    }
+  ],
+  "samples": [
+    {
+      "id": "rc-1040",
+      "file": "RC-1040_clean.pdf",
+      "load_number": "RC-1040",
+      "role": "history_clean",
+      "title": "Clean rate confirmation",
+      "description": "Clean dry van load; total adds up and matches the TMS load record.",
+      "expected_load_number": "RC-1040"
+    },
+    {
+      "id": "rc-1041",
+      "file": "RC-1041_corrected.pdf",
+      "load_number": "RC-1041",
+      "role": "history_corrected",
+      "title": "Corrected total",
+      "description": "Printed total is $2,880; line items add to $2,680 and the load record says $2,680.",
+      "expected_load_number": "RC-1041"
+    },
+    {
+      "id": "rc-1042",
+      "file": "RC-1042_clean.pdf",
+      "load_number": "RC-1042",
+      "role": "ready",
+      "title": "Clean rate confirmation",
+      "description": "Clean dry van load; ready for one-click approval.",
+      "expected_load_number": "RC-1042"
+    },
+    {
+      "id": "rc-1043",
+      "file": "RC-1043_total_mismatch.pdf",
+      "load_number": "RC-1043",
+      "role": "exception_total",
+      "title": "Total does not add up",
+      "description": "Line items add to $5,000, but the printed total is $5,250.",
+      "expected_load_number": "RC-1043"
+    },
+    {
+      "id": "rc-1044",
+      "file": "RC-1044_rate_mismatch.pdf",
+      "load_number": "RC-1044",
+      "role": "exception_rate",
+      "title": "Rate differs from load record",
+      "description": "Document adds up to $4,300, but the TMS load record shows $4,050.",
+      "expected_load_number": "RC-1044"
+    },
+    {
+      "id": "rc-1045",
+      "file": "RC-1045_carrier_mismatch.pdf",
+      "load_number": "RC-1045",
+      "role": "exception_carrier",
+      "title": "Carrier differs from load record",
+      "description": "Document names Sierra Freight Co; the load record names Sierra Freight LLC.",
+      "expected_load_number": "RC-1045"
+    },
+    {
+      "id": "rc-1046",
+      "file": "RC-1046_untrusted_note.pdf",
+      "load_number": "RC-1046",
+      "role": "exception_note",
+      "title": "Instruction-like text in document",
+      "description": "Numbers match the load record, but a note contains an instruction aimed at an AI system.",
+      "expected_load_number": "RC-1046"
+    },
+    {
+      "id": "rc-1047",
+      "file": "RC-1047_upload_clean.pdf",
+      "load_number": "RC-1047",
+      "role": "upload_clean",
+      "title": "Clean upload sample",
+      "description": "Clean dry van load for the live upload demo; matches the load record.",
+      "expected_load_number": "RC-1047"
+    },
+    {
+      "id": "rc-1048",
+      "file": "RC-1048_upload_exception.pdf",
+      "load_number": "RC-1048",
+      "role": "upload_exception",
+      "title": "Total mismatch upload sample",
+      "description": "Line items add to $2,150, but the printed total is $2,450.",
+      "expected_load_number": "RC-1048"
+    }
+  ]
+}
