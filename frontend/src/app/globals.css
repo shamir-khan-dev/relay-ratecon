@@ -1993,7 +1993,7 @@ svg {
 }
 
 .doc-table th {
-  padding: 10px 16px;
+  padding: 10px 11px;
   background: #f9f6ef;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
@@ -2012,7 +2012,7 @@ svg {
 }
 
 .doc-table td {
-  padding: 13px 16px;
+  padding: 13px 11px;
   border-top: 1px solid var(--line-soft);
   vertical-align: middle;
 }
@@ -2035,7 +2035,7 @@ svg {
 }
 
 .skeleton-tr td {
-  padding: 10px 16px;
+  padding: 10px 11px;
 }
 
 .doc-id-link {
@@ -2061,7 +2061,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 4px;
-  max-width: 220px;
+  max-width: 190px;
   margin-top: 4px;
   color: var(--muted);
   font-size: 11px;
@@ -2075,7 +2075,7 @@ svg {
 
 .cell-strong {
   display: block;
-  max-width: 190px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
