@@ -1,0 +1,11 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+sqlalchemy>=2,<3
+psycopg[binary]>=3.2
+pydantic-settings>=2.6
+pypdf>=5
+pymupdf>=1.24
+reportlab>=4
+httpx>=0.27
+python-multipart>=0.0.9
+pytest>=8
