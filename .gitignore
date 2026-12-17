@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local env and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env*
+
+# local tools and data
+.tools/
+.pgdata/
+backend/data/
+*.db
+*.sqlite3
+storage/
+uploads/
+
+# build output
+.next/
+out/
+dist/
+frontend/.next/
+frontend/out/
+coverage/
+playwright-report/
+test-results/
+
+# graphify
+graphify-out/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
