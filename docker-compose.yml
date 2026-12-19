@@ -16,7 +16,9 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://relay:relay@postgres:5432/relay
       LLM_PROVIDER: ${LLM_PROVIDER:-heuristic}

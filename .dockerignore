@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.venv
+.tools
+.pgdata
+graphify-out
+node_modules
+backend/__pycache__
+backend/.pytest_cache
+backend/.env
+backend/data
+frontend
+evals
+docs
+*.log

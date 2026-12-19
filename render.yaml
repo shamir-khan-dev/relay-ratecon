@@ -1,0 +1,54 @@
+# Free-tier Render blueprint for Relay.
+# Free web services sleep after 15 minutes and free Postgres expires after 30 days.
+# See docs/RUNBOOK.md for the trade-offs and redeploy steps.
+services:
+  - type: web
+    name: relay-ratecon-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: bash backend/scripts/render_start.sh
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        fromDatabase:
+          name: relay-ratecon-db
+          property: connectionString
+      - key: APP_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        value: https://relay-ratecon-web.onrender.com
+      - key: LLM_PROVIDER
+        value: heuristic
+      - key: LLM_MODEL
+        value: offline-parser
+      - key: LLM_FALLBACK_MODEL
+        value: offline-parser
+      - key: LLM_FALLBACK_TO_HEURISTIC
+        value: "true"
+      - key: INLINE_WORKER
+        value: "true"
+      - key: STORAGE_DIR
+        value: /tmp/relay-uploads
+
+  - type: web
+    name: relay-ratecon-web
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm ci && npm run build
+    startCommand: cd frontend && npm run start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: BACKEND_URL
+        value: https://relay-ratecon-api.onrender.com
+
+databases:
+  - name: relay-ratecon-db
+    plan: free
+    databaseName: relay
+    user: relay
