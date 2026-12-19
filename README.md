@@ -175,7 +175,7 @@ backend/
       rules.py              deterministic validation and flag copy
     evals/runner.py         scoring, slices, CLI, DB import
   scripts/                  seed_demo.py, import_eval.py
-  tests/                    71 tests (rules, extractor, API, MCP, security, evals)
+  tests/                    72 tests (rules, extractor, API, MCP, security, evals)
 frontend/
   src/app/                  login, intake desk, review workbench, eval lab, operations
   src/components/           app shell, upload dialog, badges, UI primitives
@@ -195,7 +195,7 @@ cd backend && ../.venv/Scripts/python -m pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 71 passed, 1 third-party deprecation warning (`starlette.testclient`).
+The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 72 passed, 1 third-party deprecation warning (`starlette.testclient`).
 
 ## Design decisions
 

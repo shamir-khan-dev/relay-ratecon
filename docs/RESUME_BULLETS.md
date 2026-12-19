@@ -9,11 +9,11 @@ Use the version that fits the resume space. Numbers come from the checked-in eva
 - Built a **40-case eval harness** (24 dev / 16 holdout) with field accuracy, critical-field recall, flag precision/recall, decision accuracy, clean pass rate, latency, and failure slices; persisted runs feed an in-product Eval lab. Offline baseline: 0.981 field accuracy; live free-pool `auto` (healthy pool): 0.900 field accuracy, 0.871 flag recall, 0.871 flag precision, 1.000 clean pass rate, 4/40 extraction failures, 12.2s average latency.
 - Implemented a **human approval gate and idempotent export** with transactionally re-validated rules, audit events, unique `document_id` / `idempotency_key` constraints, read-only approved records, and a closed-loop `TMS-{load_number}` reference.
 - Shipped an **operator-focused UI** (intake ledger, side-by-side PDF review, exception cards with expected vs actual values, run timeline, eval lab, operations ledger) plus Docker Compose and GitHub Actions CI.
-- **Validated delivery:** 63 backend tests across rules, Claude/free-pool extraction, API, MCP server, and evals; frontend TypeScript, lint, and production build pass.
+- **Validated delivery:** 72 backend tests across rules, Claude/free-pool extraction, API, MCP server, security hardening, and evals; frontend TypeScript, lint, production build, and dependency audits pass.
 
 ## Shorter two-line version
 
-- Built **Relay**, a Next.js + FastAPI + Postgres freight rate-confirmation workbench that extracts 24 fields with a free LLM pool, verifies math and TMS load records with deterministic rules, and gates a human-approved idempotent export; 63 backend tests and frontend build pass.
+- Built **Relay**, a Next.js + FastAPI + Postgres freight rate-confirmation workbench that extracts 24 fields with a free LLM pool, verifies math and TMS load records with deterministic rules, and gates a human-approved idempotent export; 72 backend tests and frontend build pass.
 - Built a 40-case eval harness with persisted runs and failure slices; offline baseline 0.981 field accuracy / 0.806 flag recall; live free-pool `auto` 0.900 field accuracy / 0.871 flag recall / 1.000 clean pass rate (4/40 extraction failures).
 
 ## Project entry for a portfolio site
