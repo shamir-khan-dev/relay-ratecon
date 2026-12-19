@@ -15,7 +15,7 @@ A model read can be wrong even when the JSON is valid. In freight billing, a wro
 - Approval re-runs validation, writes an audit event, creates one `Export` row in the same transaction, and marks the document `approved` and read-only.
 - The export adapter is fake: it writes a deterministic payload and a reference such as `TMS-RC-1043`.
 - Duplicate exports are prevented twice: `exports.document_id` is unique, and `exports.idempotency_key` is unique with value `export:{document_id}`.
-- Repeated approval attempts on an approved document return `409`, so a retry cannot create a second export.
+- Repeated approval attempts on an approved document are idempotent and return `200` with the existing `Export` record; `PATCH` or `reprocess` on an approved document returns `409`.
 
 ## Consequences
 

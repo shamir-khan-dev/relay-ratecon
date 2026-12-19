@@ -251,6 +251,58 @@ def test_warning_only_document_is_approvable(app, authed):
     assert approved.json()["export"]["tms_reference"] == "TMS-RC-1042"
 
 
+def test_patch_note_only_records_audit_event_without_field_edits(app, authed):
+    add_load_record(app)
+    doc_id = upload_text(authed, rate_text(), "clean.pdf").json()["id"]
+
+    res = authed.patch(
+        f"/api/documents/{doc_id}",
+        json={"fields": {}, "note": "Called carrier; rate confirmed."},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "ready"
+    assert body["human_edits"] == 0
+    assert body["fields"]["total_usd"]["edited"] is False
+    with app.state.session_factory() as session:
+        events = (
+            session.query(AuditEvent)
+            .filter(AuditEvent.document_id == doc_id, AuditEvent.type == "noted")
+            .all()
+        )
+        assert len(events) == 1
+        assert events[0].label == "Review note added"
+        assert "Called carrier; rate confirmed." in events[0].detail
+
+    blank = authed.patch(f"/api/documents/{doc_id}", json={"fields": {}, "note": "   "})
+    assert blank.status_code == 200
+    with app.state.session_factory() as session:
+        assert (
+            session.query(AuditEvent)
+            .filter(AuditEvent.document_id == doc_id, AuditEvent.type == "noted")
+            .count()
+            == 1
+        )
+
+
+def test_file_endpoint_handles_unicode_filename(app, authed):
+    add_load_record(app)
+    res = authed.post(
+        "/api/documents",
+        files={"file": ("rate🚚-é.pdf", make_pdf(rate_text()), "application/pdf")},
+    )
+    assert res.status_code == 202, res.text
+    doc_id = res.json()["id"]
+
+    got = authed.get(f"/api/documents/{doc_id}/file")
+    assert got.status_code == 200
+    disposition = got.headers["content-disposition"]
+    assert disposition.startswith("inline;")
+    assert 'filename="rate-e.pdf"' in disposition
+    assert "filename*=UTF-8''rate%F0%9F%9A%9A-%C3%A9.pdf" in disposition
+    assert got.content.startswith(b"%PDF-")
+
+
 def test_patch_is_noop_for_same_values_and_rejects_unknown_or_invalid_state(app, authed):
     add_load_record(app)
     res = upload_text(authed, rate_text(), "clean.pdf")
@@ -405,3 +457,44 @@ def test_dashboard_operations_and_eval_endpoints_after_activity(app, authed):
     assert evals["run"]["id"] == "eval_new"
     assert [run["id"] for run in evals["runs"]] == ["eval_new", "eval_old"]
     assert evals["run"]["metrics"]["field_accuracy"] == 0.5
+
+
+def test_approve_revalidates_against_latest_workspace_state(app, authed):
+    from app.models import LoadRecord
+
+    add_load_record(app)
+    doc1 = upload_text(authed, rate_text(reference_number="PO-77120"), "doc1.pdf").json()["id"]
+    doc2 = upload_text(
+        authed,
+        rate_text(reference_number="PO-77120", payment_terms="Net 45"),
+        "doc2.pdf",
+    ).json()["id"]
+
+    assert get_doc(authed, doc1)["status"] == "ready"
+    assert get_doc(authed, doc2)["status"] == "ready"
+
+    # Approving doc1 succeeds.
+    assert authed.post(f"/api/documents/{doc1}/approve", json={}).status_code == 200
+
+    # Approving doc2 must re-validate and detect DUPLICATE_LOAD warning.
+    res2 = authed.post(f"/api/documents/{doc2}/approve", json={})
+    assert res2.status_code == 200
+    assert any(f["code"] == "DUPLICATE_LOAD" for f in res2.json()["flags"])
+
+    # If LoadRecord changes before approval, re-validation must block with 409.
+    doc3 = upload_text(
+        authed,
+        rate_text(reference_number="PO-77120", payment_terms="Net 60"),
+        "doc3.pdf",
+    ).json()["id"]
+    assert get_doc(authed, doc3)["status"] == "needs_review"  # DUPLICATE_LOAD warning only
+    assert get_doc(authed, doc3)["can_approve"] is True
+
+    with app.state.session_factory() as session:
+        rec = session.query(LoadRecord).filter(LoadRecord.load_number == "RC-1042").first()
+        rec.total_usd = 2500.0
+        session.commit()
+
+    blocked = authed.post(f"/api/documents/{doc3}/approve", json={})
+    assert blocked.status_code == 409
+    assert any(f["code"] == "RATE_MISMATCH" for f in blocked.json()["flags"])

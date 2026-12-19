@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import unicodedata
 from pathlib import Path
 from typing import Iterator
+from urllib.parse import quote
 
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -57,6 +59,14 @@ def _get_session(request: Request) -> Iterator[Session]:
 
 def _get_settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def _inline_pdf_disposition(filename: str) -> str:
+    cleaned = filename.replace('"', "").replace("\\", "").replace("\r", "").replace("\n", "").strip()
+    cleaned = cleaned or "rate-confirmation.pdf"
+    ascii_name = unicodedata.normalize("NFKD", cleaned).encode("ascii", "ignore").decode("ascii").strip()
+    ascii_name = ascii_name or "rate-confirmation.pdf"
+    return f"inline; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(cleaned, safe='')}"
 
 
 def _current_user(
@@ -277,11 +287,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path = Path(settings.storage_dir) / doc.storage_key
         if not path.exists():
             raise HTTPException(status_code=404, detail="Document file not found")
-        safe_name = doc.filename.replace('"', "").replace("\r", "").replace("\n", "")
         return FileResponse(
             path,
             media_type="application/pdf",
-            headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+            headers={"Content-Disposition": _inline_pdf_disposition(doc.filename)},
         )
 
     @app.get("/api/documents/{doc_id}/preview.png")

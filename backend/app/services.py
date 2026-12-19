@@ -496,7 +496,24 @@ def apply_patch(
         current["value"] = new_value
         current["edited"] = True
         changed.append(key)
+    clean_note = (note or "").strip()[:300]
     if not changed:
+        if not clean_note:
+            return doc
+        now = utcnow()
+        doc.updated_at = now
+        add_audit(
+            session,
+            workspace_id=doc.workspace_id,
+            document_id=doc.id,
+            load_number=doc.load_number,
+            actor=actor,
+            event_type="noted",
+            label="Review note added",
+            detail=clean_note,
+            at=now,
+        )
+        session.commit()
         return doc
 
     doc.fields = fields
@@ -507,8 +524,8 @@ def apply_patch(
     refresh_validation(session, doc, settings)
     doc.status = "needs_review" if doc.flags else "ready"
     detail = "Updated " + ", ".join(changed)
-    if note and note.strip():
-        detail += f". Note: {note.strip()[:300]}"
+    if clean_note:
+        detail += f". Note: {clean_note}"
     add_audit(
         session,
         workspace_id=doc.workspace_id,
@@ -535,8 +552,12 @@ def approve_document(
         return doc
     if doc.status not in ("ready", "needs_review"):
         raise DocumentStateError("Document is not ready for approval.")
-    blocking = blocking_flags(doc.flags or [])
+    flags = refresh_validation(session, doc, settings)
+    blocking = blocking_flags(flags)
     if blocking:
+        doc.status = "needs_review"
+        doc.updated_at = utcnow()
+        session.commit()
         raise ApprovalBlockedError(blocking)
     if not doc.load_number:
         raise DocumentStateError("Document has no load number.")
