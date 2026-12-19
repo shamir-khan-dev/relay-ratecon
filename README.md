@@ -186,6 +186,7 @@ evals/                      dataset.jsonl, dataset.meta.json, generator, reports
 docs/                       CONTRACT.md, CASE_STUDY.md, RUNBOOK.md, DEMO_SCRIPT.md,
                             FAILURE_REPORT.md, RESUME_BULLETS.md, DISCOVERY_LOG.md, adr/
 render.yaml                 free Render blueprint (API + web + Postgres)
+.claude/skills/             auto-skill router and relay-ratecon-triage SOP
 ```
 
 ## Checks
@@ -232,3 +233,4 @@ The backend suite uses SQLite and offline extraction. It makes no network calls.
 - `docs/DISCOVERY_LOG.md` — outreach record.
 - `docs/adr/` — architecture decision records.
 - `docs/CONTRACT.md` — build contract and API/UI/data spec.
+- `docs/AUTO_SKILL_LOG.md` — Auto Skill pass history: area, skill used, check result.
