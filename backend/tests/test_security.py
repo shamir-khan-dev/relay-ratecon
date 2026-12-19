@@ -2,12 +2,53 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from conftest import add_load_record, make_pdf, rate_text, upload_text
 
 from app.config import Settings
 from app.main import create_app
 from app.models import Document
+from app.security import SlidingWindowLimiter, client_ip
+
+
+def _request(peer: str, forwarded: str | None = None) -> Request:
+    headers = [] if forwarded is None else [(b"x-forwarded-for", forwarded.encode())]
+    return Request({"type": "http", "method": "GET", "path": "/", "headers": headers, "client": (peer, 12345)})
+
+
+def test_rate_limiter_sweeps_expired_keys_and_allows_reuse():
+    now = [0.0]
+    limiter = SlidingWindowLimiter(1, 60, clock=lambda: now[0])
+    assert limiter.check("client-a")[0] is True
+    assert limiter.check("client-a")[0] is False
+    now[0] = 61.0
+    assert limiter.check("client-b")[0] is True
+    assert "client-a" not in limiter._events
+    assert limiter.check("client-a")[0] is True
+
+
+def test_client_ip_uses_rightmost_public_forwarded_address_behind_proxy():
+    # Spoofed leftmost values are ignored; the edge-added public address wins.
+    req = _request("127.0.0.1", "198.51.100.7, 8.8.8.8")
+    assert client_ip(req) == "8.8.8.8"
+    # Private proxy hops are skipped, and IPv6 works too.
+    assert client_ip(_request("10.0.0.5", "8.8.4.4, 10.0.0.1")) == "8.8.4.4"
+    assert client_ip(_request("127.0.0.1", "2001:4860:4860::8888")) == "2001:4860:4860::8888"
+    # Direct public peers cannot spoof forwarded headers.
+    assert client_ip(_request("93.184.216.34", "8.8.8.8")) == "93.184.216.34"
+    # Garbage headers fall back to the proxy peer.
+    assert client_ip(_request("10.0.0.5", "not-an-ip")) == "10.0.0.5"
+
+
+def test_rate_limit_isolates_forwarded_clients_behind_local_proxy(tmp_path):
+    app = create_app(_settings(tmp_path, rate_limit_auth_per_minute=1))
+    with TestClient(app, base_url="https://testserver", client=("127.0.0.1", 50000)) as client:
+        first = {"X-Forwarded-For": "8.8.8.8"}
+        assert client.post("/api/auth/demo", headers=first).status_code == 200
+        assert client.post("/api/auth/demo", headers=first).status_code == 429
+        other = {"X-Forwarded-For": "1.1.1.1"}
+        assert client.post("/api/auth/demo", headers=other).status_code == 200
 
 
 def _settings(tmp_path, **overrides):

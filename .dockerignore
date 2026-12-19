@@ -11,6 +11,8 @@ backend/.pytest_cache
 backend/.env
 backend/data
 frontend
-evals
+evals/*
+!evals/report-offline.json
+!evals/report-auto-run1.json
 docs
 *.log

@@ -39,7 +39,7 @@ from app.services import (
     serialize_document,
     session_payload,
 )
-from app.security import SlidingWindowLimiter, validate_runtime_settings
+from app.security import SlidingWindowLimiter, client_ip, validate_runtime_settings
 
 VERSION = "0.1.0"
 MAX_PREVIEW_DIMENSION = 2000.0
@@ -135,14 +135,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ):
             return JSONResponse(status_code=403, content={"detail": "Origin not allowed."})
         if settings.rate_limit_enabled and path.startswith("/api/"):
-            client_ip = request.client.host if request.client else "unknown"
+            limiter_key = client_ip(request)
             if method == "POST" and path == "/api/auth/demo":
                 limiter = auth_limiter
             elif method == "POST" and path == "/api/documents":
                 limiter = upload_limiter
             else:
                 limiter = api_limiter
-            allowed, retry_after = limiter.check(client_ip)
+            allowed, retry_after = limiter.check(limiter_key)
             if not allowed:
                 return JSONResponse(
                     status_code=429,
