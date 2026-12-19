@@ -560,7 +560,7 @@ function DocumentWorkbench() {
   };
 
   const handleSave = async () => {
-    if (!doc || saving || approving || !doc.can_edit || dirty.size === 0) return;
+    if (!doc || saving || approving || !doc.can_edit || (dirty.size === 0 && !note.trim())) return;
     const { fields, errors } = buildPatch();
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -576,13 +576,17 @@ function DocumentWorkbench() {
       const next = await updateDocument(doc.id, fields, note);
       applyDoc(next, true);
       setNote("");
-      const cleared = beforeBlocking - next.validation.blocking;
-      if (cleared > 0) {
-        setSuccessMsg(
-          `Changes saved. ${cleared} blocking ${pluralize(cleared, "issue")} cleared and the checks were re-run.`,
-        );
+      if (dirty.size === 0) {
+        setSuccessMsg("Review note saved to the audit log.");
       } else {
-        setSuccessMsg("Changes saved. Checks were re-run on the new values.");
+        const cleared = beforeBlocking - next.validation.blocking;
+        if (cleared > 0) {
+          setSuccessMsg(
+            `Changes saved. ${cleared} blocking ${pluralize(cleared, "issue")} cleared and the checks were re-run.`,
+          );
+        } else {
+          setSuccessMsg("Changes saved. Checks were re-run on the new values.");
+        }
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -596,7 +600,7 @@ function DocumentWorkbench() {
   };
 
   const handleApprove = async () => {
-    if (!doc || approving || saving || dirty.size > 0) return;
+    if (!doc || approving || saving || dirty.size > 0 || note.trim()) return;
     setApproving(true);
     setActionError(null);
     setSuccessMsg(null);
@@ -691,9 +695,12 @@ function DocumentWorkbench() {
   const blocking = doc.validation.blocking;
   const warnings = doc.validation.warnings;
 
+  const hasNote = note.trim().length > 0;
   let actionSummary = "";
   if (dirty.size > 0) {
-    actionSummary = `${dirty.size} unsaved ${pluralize(dirty.size, "change")}. Save to re-run the checks.`;
+    actionSummary = `${dirty.size} unsaved ${pluralize(dirty.size, "change")}. Save to re-run the checks${hasNote ? " and log the note" : ""}.`;
+  } else if (hasNote) {
+    actionSummary = "Review note is ready to save to the audit log.";
   } else if (blocking > 0) {
     actionSummary = `${blocking} blocking ${pluralize(blocking, "issue")} ${blocking === 1 ? "stops" : "stop"} sync. Fix the flag, then save.`;
   } else if (warnings > 0) {
@@ -706,12 +713,15 @@ function DocumentWorkbench() {
     approving ||
     saving ||
     dirty.size > 0 ||
+    hasNote ||
     blocking > 0 ||
     !(doc.status === "ready" || doc.status === "needs_review");
   const approveTitle =
     dirty.size > 0
       ? `Save ${dirty.size} unsaved ${pluralize(dirty.size, "change")} first.`
-      : blocking > 0
+      : hasNote
+        ? "Save the review note first."
+        : blocking > 0
         ? `Resolve ${blocking} blocking ${pluralize(blocking, "issue")} before syncing.`
         : isProcessing
           ? "Wait for extraction to finish."
@@ -965,7 +975,7 @@ function DocumentWorkbench() {
                       type="button"
                       className="btn btn-on-dark"
                       onClick={() => void handleSave()}
-                      disabled={dirty.size === 0 || saving || approving || !doc.can_edit}
+                      disabled={(!hasNote && dirty.size === 0) || saving || approving || !doc.can_edit}
                     >
                       {saving ? (
                         <>

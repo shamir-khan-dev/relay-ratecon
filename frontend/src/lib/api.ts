@@ -399,8 +399,17 @@ export function getDashboard(): Promise<DashboardData> {
   return request<DashboardData>("/api/dashboard");
 }
 
-export function listDocuments(): Promise<{ items: DocumentListItem[]; counts: DocumentCounts }> {
-  return request<{ items: DocumentListItem[]; counts: DocumentCounts }>("/api/documents");
+export function listDocuments(params?: {
+  status?: DocumentStatus | "all" | "processing";
+  q?: string;
+}): Promise<{ items: DocumentListItem[]; counts: DocumentCounts }> {
+  const search = new URLSearchParams();
+  if (params?.status) search.set("status", params.status);
+  if (params?.q) search.set("q", params.q);
+  const qs = search.toString();
+  return request<{ items: DocumentListItem[]; counts: DocumentCounts }>(
+    qs ? `/api/documents?${qs}` : "/api/documents",
+  );
 }
 
 export function getDocument(id: string): Promise<DocumentDetail> {

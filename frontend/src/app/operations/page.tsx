@@ -38,7 +38,12 @@ function eventTone(type: string): EventTone {
   if (normalized.includes("approve") || normalized.includes("export") || normalized.includes("sync")) {
     return "moss";
   }
-  if (normalized.includes("edit") || normalized.includes("review") || normalized.includes("correct")) {
+  if (
+    normalized.includes("edit") ||
+    normalized.includes("review") ||
+    normalized.includes("correct") ||
+    normalized.includes("note")
+  ) {
     return "rust";
   }
   if (normalized.includes("fail") || normalized.includes("error") || normalized.includes("block")) {

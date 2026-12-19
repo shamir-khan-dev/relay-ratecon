@@ -136,12 +136,20 @@ export function AppShell({
   }
 
   const { user, workspace } = contextValue.session;
+  const isOffline = health?.extractor === "offline-parser" || health?.extractor === "heuristic";
   const engineLabel =
-    health?.extractor === "freellmapi"
-      ? "Free model pool"
-      : health?.extractor === "offline-parser"
-        ? "Offline parser"
-        : "Extraction engine";
+    health?.extractor === "anthropic"
+      ? "Claude Messages API"
+      : health?.extractor === "freellmapi"
+        ? "Free model pool"
+        : isOffline
+          ? "Offline parser"
+          : "Extraction engine";
+  const engineNote = isOffline
+    ? "Offline parser · human approval gate"
+    : health?.extractor === "anthropic"
+      ? "Claude API · human approval gate"
+      : "Free pool · human approval gate";
   const engineModel = health?.model ?? "connecting…";
 
   return (
@@ -199,7 +207,7 @@ export function AppShell({
             <span className="engine-model" title={engineModel}>
               {engineModel}
             </span>
-            <span className="engine-note">Free pool · human approval gate</span>
+            <span className="engine-note">{engineNote}</span>
           </div>
 
           <div className="side-user">
