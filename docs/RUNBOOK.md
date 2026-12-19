@@ -36,9 +36,15 @@ Key settings:
 | `LLM_FALLBACK_MODEL` | Fallback label shown in health | `offline-parser` |
 | `LLM_TIMEOUT_SECONDS` | Per-call timeout | `60` |
 | `LLM_FALLBACK_TO_HEURISTIC` | Use offline parser when the pool fails | `true` |
-| `SESSION_SECRET` | HMAC key for the demo cookie | random local value |
-| `STORAGE_DIR` | Uploaded PDFs and cached previews | `./data/uploads` |
+| `SESSION_SECRET` | HMAC key for the demo cookie; 32+ random characters in production | random local value |
+| `STORAGE_DIR` | Local PDF cache and cached previews (Postgres holds PDF bytes) | `./data/uploads` |
 | `INLINE_WORKER` | Process uploads in the request's background task | `true` |
+| `APP_ENV` | `development`, `test`, or `production` | `development` |
+| `FRONTEND_ORIGIN` | Allowed browser origin for CORS and write requests | `http://127.0.0.1:3000` |
+| `RATE_LIMIT_ENABLED` | Enable per-IP in-memory rate limits | `true` |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | Demo login attempts per IP per minute | `30` |
+| `RATE_LIMIT_UPLOAD_PER_HOUR` | Uploads per IP per hour | `20` |
+| `RATE_LIMIT_REQUESTS_PER_MINUTE` | Other API requests per IP per minute | `240` |
 
 For a fully offline run, set `LLM_PROVIDER=heuristic` and `LLM_MODEL=offline-parser`. No key or FreeLLMAPI server is needed in that mode.
 
@@ -145,15 +151,36 @@ The seed is idempotent: it recreates the Northline Freight workspace, Dana Okafo
 - **Model calls return 429 or are slow.** The free pool rate-limits individual models. Keep `LLM_MODEL=auto` for the demo, lower eval concurrency, or run in `heuristic` mode. The upload pipeline tries the configured model, then the `auto` route, then the offline parser when fallback is enabled.
 - **The Eval lab shows an old run.** Seed resets eval runs. Re-import the report or run the eval with `--import-db`.
 - **Upload says "no readable text layer".** The PDF is probably a scan. OCR is a non-goal for v1; the document is marked `failed` and stays attached.
-- **The source PDF preview is blank or 404.** The preview endpoint renders the first page with PyMuPDF and caches `<pdf>.preview.png` next to the upload. Check that the uploaded PDF is valid and the storage folder is writable. "Open PDF" always serves the original file.
+- **The source PDF preview is blank or 404.** The preview endpoint renders the first page with PyMuPDF from the PDF bytes stored in the database and caches `<pdf>.preview.png` in `STORAGE_DIR`. Check that the uploaded PDF is valid and the storage folder is writable. "Open PDF" always serves the original file.
 - **Port already in use.** Find the process on 3000, 8000, or 55432 and stop it, or start the server on another port. If you change the backend port, set `BACKEND_URL` for the frontend.
 - **401 on `/api/auth/me` on the login page.** Expected: the page checks for an existing session before login.
 - **Approval returns 409.** A blocking flag is still present, or the document is already approved. Save the field fix first, then approve.
 
 ## 11. Security and safety notes
 
-- This is a demo with HMAC-signed cookie auth and a one-click demo login. It is not a production identity system.
-- Uploads are limited to 8 MB and checked for PDF content type and magic bytes. Duplicate files in a workspace are deduplicated by SHA-256.
+- This is a public demo with HMAC-signed cookie auth and a one-click demo login. The cookie is HTTP-only, `SameSite=Lax`, and `Secure` in production. It is not a production identity system.
+- `APP_ENV=production` refuses to start with the default or a short `SESSION_SECRET`, requires an HTTPS `FRONTEND_ORIGIN`, and disables `/docs` and `/openapi.json`.
+- API responses include `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`, and HSTS in production. The Next.js server sends the same headers plus a production CSP.
+- State-changing requests with a foreign `Origin` header are rejected with `403`. Per-IP rate limits protect login, uploads, and API calls; they are in-memory, so use a shared store if you run multiple instances.
+- Uploads are limited to 8 MB and checked for PDF content type and magic bytes. Duplicate files in a workspace are deduplicated by SHA-256. PDF bytes live in the database; disk is only a cache.
+- Approval reviewer identity comes from the signed session; a `reviewer_name` field in the request body is ignored.
 - PDF text is wrapped in `<document>` tags and treated as untrusted data. Instruction-like text is never executed; it raises `UNTRUSTED_CONTENT` for a reviewer.
-- The TMS adapter is fake. Approval writes a local `Export` row with an idempotency key and a reference like `TMS-RC-1043`; nothing leaves the machine.
-- Secrets live in `backend/.env`, which is ignored by Git. Do not paste keys into logs, docs, or commits.
+- The TMS adapter is fake. Approval writes an `Export` row with an idempotency key and a reference like `TMS-RC-1043`; nothing leaves the service.
+- Secrets live in `backend/.env` or host environment variables. Do not paste keys into logs, docs, or commits.
+
+## 12. Deploy online (free Render blueprint)
+
+Render can host the whole stack on free plans: one FastAPI web service, one Next.js web service, and one Postgres database. `render.yaml` defines all three.
+
+1. Push the repository to GitHub.
+2. In Render, choose **New > Blueprint** and select the repository. Render reads `render.yaml` and creates `relay-ratecon-api`, `relay-ratecon-web`, and `relay-ratecon-db`.
+3. Confirm the service URLs match the names in `render.yaml`. If Render adds a suffix, update `FRONTEND_ORIGIN` on the API and `BACKEND_URL` on the web service.
+4. Open `https://relay-ratecon-web.onrender.com/login`.
+
+What happens online:
+
+- The API runs `backend/scripts/render_start.sh`: it resets and seeds the synthetic demo workspace offline, imports the two eval reports, then starts Uvicorn.
+- The public demo uses the offline parser because the local FreeLLMAPI server is not reachable from Render. Set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` (or point `LLM_BASE_URL` at a public free endpoint) to use a model.
+- Free web services sleep after 15 minutes without traffic and wake in about a minute. Free Render Postgres expires 30 days after creation. For a long-lived link, replace `DATABASE_URL` with a Neon or Supabase free Postgres URL before expiry.
+- Uploaded PDFs and audit history reset when the service restarts because the start script reseeds the demo. The database stores PDF bytes, so a restart does not break seeded previews.
+- `npm audit --audit-level=high` should report 0 vulnerabilities; `pip check` should report no broken requirements.

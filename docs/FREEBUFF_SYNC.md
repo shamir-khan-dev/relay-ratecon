@@ -25,3 +25,14 @@ Do not edit `.freebuff/project-id` or `.freebuff/.gitignore`.
 - Updated docs: three eval reports are listed, the seeded demo imports two runs, and the test count is 63.
 - Verified: `63 passed`; frontend ESLint and production build pass.
 - Open questions: no live eval refresh (free pool was rate-limited earlier); keeping single-page preview and the local demo for now, per the user's free-tools and no-deploy scope.
+
+## 4. Production Hardening Pass (2026-12-19)
+
+- Added `backend/app/security.py`: production config guard and per-IP sliding-window rate limits for login, uploads, and API calls.
+- `APP_ENV=production` now requires a 32+ character `SESSION_SECRET` and HTTPS `FRONTEND_ORIGIN`, hides `/docs` and `/openapi.json`, sets `Secure` cookies and HSTS, and adds security headers plus `no-store` on API responses.
+- Added Origin checks for state-changing requests and made approval use the signed-session reviewer name.
+- Stored uploaded PDF bytes in Postgres (`documents.file_bytes`, with an in-place column migration) so file and preview endpoints survive ephemeral deployment disks. Preview rendering now caps page dimensions.
+- Added Next.js production security headers and a production CSP; removed the `X-Powered-By` header.
+- Overrode PostCSS to 8.5.35: `npm audit --audit-level=high` reports 0 vulnerabilities.
+- Added `render.yaml`, `backend/scripts/render_start.sh`, and Docker context fixes for a free Render deployment.
+- Verified: 71 backend tests pass; frontend lint and production build pass; live backend migration and security headers verified on Postgres.

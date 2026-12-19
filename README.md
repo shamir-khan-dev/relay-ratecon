@@ -147,6 +147,16 @@ Open `http://127.0.0.1:3000/login`. For offline mode, set `LLM_PROVIDER=heuristi
 
 Full setup, eval commands, reset steps, and troubleshooting: `docs/RUNBOOK.md`.
 
+## Run online (free Render blueprint)
+
+`render.yaml` defines a free three-service stack: FastAPI API, Next.js web service, and Postgres. Push the repo to GitHub and create a Render Blueprint from the repo root.
+
+- The public demo runs the deterministic offline parser (`LLM_PROVIDER=heuristic`) because the local FreeLLMAPI server is not reachable from the cloud. Set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` to use Claude instead.
+- `backend/scripts/render_start.sh` resets and seeds the synthetic demo workspace on boot, then imports the offline and live eval reports.
+- Free Render web services sleep after 15 minutes without traffic. Free Render Postgres expires 30 days after creation. For a long-lived resume link, use a free Neon/Supabase Postgres URL or upgrade the database before expiry.
+- Uploaded PDF bytes are stored in Postgres, so file previews survive restarts even when the web service disk is ephemeral.
+- `APP_ENV=production` requires a random `SESSION_SECRET` of at least 32 characters and an HTTPS `FRONTEND_ORIGIN`. Render generates the secret in `render.yaml`.
+
 ## Project layout
 
 ```text
@@ -156,6 +166,7 @@ backend/
     services.py             pipeline, validation, approval, exports, payloads
     models.py               Workspace, User, LoadRecord, Document, Export, AuditEvent, EvalRun, Job
     auth.py                 HMAC-signed demo session cookie
+    security.py             production config guard and per-IP rate limiter
     worker.py               background processing entry point
     workflows/freight_rate_confirmation/
       schema.py             24 fields, normalization, confidence
@@ -164,7 +175,7 @@ backend/
       rules.py              deterministic validation and flag copy
     evals/runner.py         scoring, slices, CLI, DB import
   scripts/                  seed_demo.py, import_eval.py
-  tests/                    56 tests (rules, extractor, API, evals)
+  tests/                    71 tests (rules, extractor, API, MCP, security, evals)
 frontend/
   src/app/                  login, intake desk, review workbench, eval lab, operations
   src/components/           app shell, upload dialog, badges, UI primitives
@@ -174,6 +185,7 @@ samples/                    9 synthetic PDFs + manifest.json + generator
 evals/                      dataset.jsonl, dataset.meta.json, generator, reports, README
 docs/                       CONTRACT.md, CASE_STUDY.md, RUNBOOK.md, DEMO_SCRIPT.md,
                             FAILURE_REPORT.md, RESUME_BULLETS.md, DISCOVERY_LOG.md, adr/
+render.yaml                 free Render blueprint (API + web + Postgres)
 ```
 
 ## Checks
@@ -183,7 +195,7 @@ cd backend && ../.venv/Scripts/python -m pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 63 passed, 1 third-party deprecation warning (`starlette.testclient`).
+The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 71 passed, 1 third-party deprecation warning (`starlette.testclient`).
 
 ## Design decisions
 
@@ -195,17 +207,20 @@ The backend suite uses SQLite and offline extraction. It makes no network calls.
 
 ## Security and scope
 
-- Demo authentication only: one-click login sets an HMAC-signed HTTP-only cookie. Not a production identity system.
-- All data is synthetic. No real customer PDFs, no real people, no real TMS writes.
-- Uploads are capped at 8 MB, checked for PDF magic bytes, stored locally, and scoped to a workspace. Duplicate files dedupe by SHA-256.
-- Prompt-injection text is never executed; it raises `UNTRUSTED_CONTENT`.
-- Secrets stay in `backend/.env` (gitignored). The frontend has no secrets.
-- Non-goals for v1: real TMS connector, real email inbox, OCR for scans, multi-page preview paging, billing, signup, production auth.
+- **Demo authentication only:** one-click login sets an HMAC-signed, HTTP-only, `SameSite=Lax` cookie (`Secure` in production). Any visitor enters the shared synthetic demo workspace. This is a public sandbox, not a multi-user identity system.
+- **Production guard:** `APP_ENV=production` refuses to start with a default or short `SESSION_SECRET`, requires an HTTPS `FRONTEND_ORIGIN`, disables `/docs` and `/openapi.json`, and adds HSTS.
+- **Request hardening:** security headers (`nosniff`, `DENY` framing, referrer policy, permissions policy), `no-store` on API responses, cross-site write Origin checks, and in-memory per-IP limits for login, uploads, and API calls.
+- **Uploads:** capped at 8 MB, checked for PDF content type and magic bytes, scoped to a workspace, and deduplicated by SHA-256. PDF bytes are stored in Postgres with an optional local cache. Preview rendering caps the page size.
+- **Audit identity:** approvals take the reviewer name from the signed session, not from the request body.
+- **Prompt injection:** PDF text is wrapped in `<document>` tags and treated as untrusted data. Instruction-like text raises `UNTRUSTED_CONTENT`; money math is deterministic code.
+- **Secrets:** stay in `backend/.env` or host environment variables. The frontend has no secrets. Only `.env.example` is committed.
+- **Verified dependency checks:** `npm audit --audit-level=high` reports 0 vulnerabilities after overriding PostCSS to 8.5.35; `pip check` reports no broken requirements.
+- **Limits:** single-instance in-memory rate limiter; demo login is not real auth; the TMS adapter is fake; all data is synthetic. Non-goals for v1: real TMS connector, real email inbox, OCR for scans, multi-page preview paging, billing, signup, real auth.
 
 ## Outreach and next steps
 
 - Discovery post published on LinkedIn: `https://www.linkedin.com/feed/update/urn:li:share:7539227046246334464/`. Gmail contact scopes were unavailable and the mailbox had no freight contacts, so no cold emails were sent. Details: `docs/DISCOVERY_LOG.md`.
-- Next: 5 freight-ops interviews, real de-identified rate confirmations for the eval set, OCR for scanned PDFs, multi-page preview, a real TMS adapter behind an outbox, and a hosted demo with real auth.
+- Next: 5 freight-ops interviews, real de-identified rate confirmations for the eval set, OCR for scanned PDFs, multi-page preview, a real TMS adapter behind an outbox, and a long-lived hosted database and real auth.
 
 ## More docs
 
