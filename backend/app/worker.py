@@ -20,17 +20,20 @@ def main() -> None:
     with factory() as session:
         ensure_demo_workspace(session)
     print(f"Relay worker ready (provider={settings.llm_provider}, model={settings.llm_model})")
-    while True:
-        with factory() as session:
-            job = session.scalars(
-                select(Job).where(Job.status == "queued").order_by(Job.created_at.asc())
-            ).first()
-            document_id = job.document_id if job else None
-        if not document_id:
-            time.sleep(1.0)
-            continue
-        process_document(factory, settings, document_id)
-        time.sleep(0.2)
+    try:
+        while True:
+            with factory() as session:
+                job = session.scalars(
+                    select(Job).where(Job.status == "queued").order_by(Job.created_at.asc())
+                ).first()
+                document_id = job.document_id if job else None
+            if not document_id:
+                time.sleep(1.0)
+                continue
+            process_document(factory, settings, document_id)
+            time.sleep(0.2)
+    except KeyboardInterrupt:
+        print("Relay worker stopped.")
 
 
 if __name__ == "__main__":

@@ -121,10 +121,11 @@ def main(argv: list[str] | None = None) -> int:
         storage_keys = clear_workspace(session) if (existing_docs or args.reset) else []
         for key in storage_keys:
             path = Path(settings.storage_dir) / key
-            try:
-                path.unlink(missing_ok=True)
-            except OSError:
-                pass
+            for candidate in (path, path.with_name(path.name + ".preview.png")):
+                try:
+                    candidate.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
         now = utcnow()
         records_by_load: dict[str, float] = {}
