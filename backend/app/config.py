@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     inline_worker: bool = True
     storage_dir: str = "./data/uploads"
     frontend_origin: str = "http://127.0.0.1:3000"
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = 30
+    rate_limit_upload_per_hour: int = 20
+    rate_limit_requests_per_minute: int = 240
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 import pymupdf
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, sessionmaker
@@ -29,6 +29,7 @@ from app.services import (
     apply_patch,
     create_document_from_bytes,
     dashboard_payload,
+    document_bytes,
     ensure_demo_workspace,
     evals_latest_payload,
     list_documents_payload,
@@ -38,8 +39,10 @@ from app.services import (
     serialize_document,
     session_payload,
 )
+from app.security import SlidingWindowLimiter, validate_runtime_settings
 
 VERSION = "0.1.0"
+MAX_PREVIEW_DIMENSION = 2000.0
 
 
 class DocumentPatch(BaseModel):
@@ -92,6 +95,7 @@ def _get_doc_or_404(session: Session, user: User, doc_id: str) -> Document:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    validate_runtime_settings(settings)
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
     init_db(engine)
@@ -99,7 +103,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     with session_factory() as session:
         ensure_demo_workspace(session)
 
-    app = FastAPI(title="Relay API", version=VERSION)
+    fastapi_options: dict = {"title": "Relay API", "version": VERSION}
+    if settings.app_env == "production":
+        fastapi_options.update(docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(**fastapi_options)
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory
@@ -111,6 +118,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    auth_limiter = SlidingWindowLimiter(settings.rate_limit_auth_per_minute, 60)
+    upload_limiter = SlidingWindowLimiter(settings.rate_limit_upload_per_hour, 3600)
+    api_limiter = SlidingWindowLimiter(settings.rate_limit_requests_per_minute, 60)
+
+    @app.middleware("http")
+    async def security_guard(request: Request, call_next):
+        path = request.url.path
+        method = request.method.upper()
+        origin = request.headers.get("origin")
+        if (
+            method in {"POST", "PUT", "PATCH", "DELETE"}
+            and origin
+            and origin.rstrip("/") != settings.frontend_origin.rstrip("/")
+        ):
+            return JSONResponse(status_code=403, content={"detail": "Origin not allowed."})
+        if settings.rate_limit_enabled and path.startswith("/api/"):
+            client_ip = request.client.host if request.client else "unknown"
+            if method == "POST" and path == "/api/auth/demo":
+                limiter = auth_limiter
+            elif method == "POST" and path == "/api/documents":
+                limiter = upload_limiter
+            else:
+                limiter = api_limiter
+            allowed, retry_after = limiter.check(client_ip)
+            if not allowed:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Too many requests. Try again later."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if settings.app_env == "production":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if path.startswith("/api/") and "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     # ------------------------------------------------------------------
     # Public
@@ -188,7 +236,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         data = await file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="PDF is too large. Maximum size is 8 MB.")
-        filename = Path(file.filename or "rate-confirmation.pdf").name
+        filename = Path((file.filename or "rate-confirmation.pdf").replace("\\", "/")).name
         if not filename.lower().endswith(".pdf"):
             raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
         content_type = (file.content_type or "").lower().split(";")[0].strip()
@@ -246,7 +294,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session: Session = Depends(_get_session),
     ):
         doc = _get_doc_or_404(session, user, doc_id)
-        reviewer = body.reviewer_name if body else None
+        # The audit identity comes from the signed session, never from the request body.
+        reviewer = user.name
         try:
             approve_document(session, doc, user.name, reviewer, settings)
         except ApprovalBlockedError as exc:
@@ -284,11 +333,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session: Session = Depends(_get_session),
     ) -> FileResponse:
         doc = _get_doc_or_404(session, user, doc_id)
-        path = Path(settings.storage_dir) / doc.storage_key
-        if not path.exists():
+        pdf_bytes = document_bytes(doc, settings)
+        if pdf_bytes is None:
             raise HTTPException(status_code=404, detail="Document file not found")
-        return FileResponse(
-            path,
+        return Response(
+            content=pdf_bytes,
             media_type="application/pdf",
             headers={"Content-Disposition": _inline_pdf_disposition(doc.filename)},
         )
@@ -300,17 +349,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session: Session = Depends(_get_session),
     ) -> Response:
         doc = _get_doc_or_404(session, user, doc_id)
-        path = Path(settings.storage_dir) / doc.storage_key
-        if not path.exists():
+        pdf_bytes = document_bytes(doc, settings)
+        if pdf_bytes is None:
             raise HTTPException(status_code=404, detail="Document file not found")
-        cache = path.with_name(path.name + ".preview.png")
+        cache = Path(settings.storage_dir) / (Path(doc.storage_key).name + ".preview.png")
         try:
-            if not cache.exists() or cache.stat().st_mtime < path.stat().st_mtime:
-                with pymupdf.open(path) as pdf:
+            if not cache.exists():
+                with pymupdf.open(stream=pdf_bytes, filetype="pdf") as pdf:
                     if pdf.page_count < 1:
                         raise ValueError("PDF has no pages")
                     page = pdf.load_page(0)
-                    pix = page.get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
+                    longest = max(page.rect.width, page.rect.height, 1.0)
+                    scale = max(0.05, min(1.6, MAX_PREVIEW_DIMENSION / longest))
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
                     cache.write_bytes(pix.tobytes("png"))
             return Response(
                 content=cache.read_bytes(),

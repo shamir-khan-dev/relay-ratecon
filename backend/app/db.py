@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -35,6 +35,15 @@ def init_db(engine: Engine) -> None:
     from app import models  # noqa: F401
 
     Base.metadata.create_all(engine)
+    # Lightweight in-place migration for local databases created before PDF
+    # bytes were stored in the database.
+    inspector = inspect(engine)
+    if "documents" in inspector.get_table_names():
+        columns = {column["name"] for column in inspector.get_columns("documents")}
+        if "file_bytes" not in columns:
+            column_type = "BYTEA" if engine.dialect.name == "postgresql" else "BLOB"
+            with engine.begin() as connection:
+                connection.execute(text(f"ALTER TABLE documents ADD COLUMN file_bytes {column_type}"))
 
 
 def iso_z(value: datetime | None) -> str | None:

@@ -258,6 +258,7 @@ def create_document_from_bytes(
         size_bytes=len(data),
         sha256=sha,
         storage_key=storage_key,
+        file_bytes=data,
         source=source,
         status="queued",
         source_text=None,
@@ -299,6 +300,16 @@ def create_document_from_bytes(
     return doc, True
 
 
+def document_bytes(doc: Document, settings: Settings) -> bytes | None:
+    """Return the stored PDF bytes, preferring the database copy."""
+    if doc.file_bytes:
+        return bytes(doc.file_bytes)
+    path = Path(settings.storage_dir) / Path(doc.storage_key).name
+    if path.exists():
+        return path.read_bytes()
+    return None
+
+
 def process_document(session_factory: sessionmaker[Session], settings: Settings, document_id: str) -> None:
     started = time.perf_counter()
     with session_factory() as session:
@@ -329,10 +340,10 @@ def process_document(session_factory: sessionmaker[Session], settings: Settings,
         session.commit()
 
         try:
-            path = Path(settings.storage_dir) / doc.storage_key
-            if not path.exists():
+            pdf_bytes = document_bytes(doc, settings)
+            if pdf_bytes is None:
                 raise FileNotFoundError("The stored PDF could not be found.")
-            text = extract_text_from_pdf(path.read_bytes())
+            text = extract_text_from_pdf(pdf_bytes)
             cleaned_chars = len(re.sub(r"<<<PAGE \d+>>>", "", text).strip())
             if cleaned_chars < 50:
                 raise ValueError(
