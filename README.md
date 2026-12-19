@@ -4,7 +4,7 @@
 
 Relay is a full-stack, portfolio-grade deployment of a freight operations workflow. An operations coordinator uploads a signed carrier rate confirmation PDF. A free LLM extracts 24 fields with page quotes. Deterministic code checks the math and the TMS load record. A human fixes any exception, approves, and one idempotent export goes to a fake TMS adapter. Every run is measured against a fixed eval set and every action lands in an audit trail.
 
-Built as an Forward Deployed Engineer (FDE) portfolio project: discovery, scoping, LLM extraction, deterministic validation, human-in-the-loop review, an eval loop, and an operations view in one working system.
+Built as a Forward Deployed Engineer (FDE) portfolio project: discovery, scoping, LLM extraction, deterministic validation, human-in-the-loop review, an eval loop, and an operations view in one working system.
 
 ## What is in the box
 
@@ -13,7 +13,7 @@ Built as an Forward Deployed Engineer (FDE) portfolio project: discovery, scopin
 - **Freight workflow pack**: 24 canonical fields, a versioned prompt (`fr-ratecon-v1`), 11 rule codes across 7 rule families, and a deterministic offline parser fallback.
 - **Free model path**: local FreeLLMAPI at `http://127.0.0.1:3001/v1`, primary model `gemini-3.5-flash-lite`, automatic fallback to the free `auto` router, then the offline parser. No paid keys, no Ollama requirement.
 - **Data pack**: 9 synthetic rate-confirmation PDFs, 9 matching TMS load records, and 2 one-click upload samples.
-- **Eval pack**: 40 synthetic cases (24 dev / 16 holdout), a repeatable CLI runner, persisted runs, and two reports: offline baseline and live free-pool.
+- **Eval pack**: 40 synthetic cases (24 dev / 16 holdout), a repeatable CLI runner, persisted runs, and three reports: offline baseline, healthy-pool live run, and later stress run.
 - **Docs**: case study, runbook, demo script, failure report, resume bullets, discovery log, and 5 ADRs.
 
 ## Architecture
@@ -87,7 +87,7 @@ How to read this:
 
 - The offline parser is precise on fields but weak on clean pass rate and flag precision; it shows why deterministic rules and evals matter.
 - The live run measures the model path with fallback disabled, so model failures count as failures. The production upload path keeps fallback enabled so a paused free key does not break intake.
-- The live numbers above are from the first free-pool `auto` run while the pool was healthy. A later `auto` stress run during a rate-limited window produced 20 failed cases (field accuracy 0.50, average 47.2s) even with retries; the free router is not stable enough to be the primary path. The production setting is therefore the pinned primary free model with `auto` only as a fallback. Both `auto` reports are kept in `evals/`, and `docs/FAILURE_REPORT.md` explains what changed.
+- The live numbers above are from the first free-pool `auto` run while the pool was healthy, before the retry and timeout fixes. A later `auto` stress run during a rate-limited window produced 20 failed cases (field accuracy 0.50, average 47.2s) even with retries; the free router is not stable enough to be the primary path. The production setting is therefore the pinned primary free model with `auto` only as a fallback. Both `auto` reports are kept in `evals/`, and `docs/FAILURE_REPORT.md` explains what changed.
 - The dataset is synthetic and built from the rule spec. It is a regression suite, not proof of real-world accuracy. Real, consented, de-identified rate confirmations are the next eval step.
 - FreeLLMAPI `auto` routes across healthy free models, so per-case routed models vary; the report says so.
 
@@ -183,7 +183,7 @@ cd backend && ../.venv/Scripts/python -m pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 56 passed, 1 third-party deprecation warning (`starlette.testclient`).
+The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 63 passed, 1 third-party deprecation warning (`starlette.testclient`).
 
 ## Design decisions
 

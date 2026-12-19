@@ -4,16 +4,16 @@ Use the version that fits the resume space. Numbers come from the checked-in eva
 
 ## Primary bullets
 
-- Built **Relay**, a full-stack freight rate-confirmation workbench (**Next.js 15, React 19, FastAPI, SQLAlchemy 2, PostgreSQL 17**) that reads 24 fields from signed PDFs with a free LLM pool, checks 7 rule families with deterministic code, and routes exceptions to a human review queue before an idempotent TMS export.
-- Designed a **workflow-pack architecture** that separates LLM extraction from business rules: 11 typed validation flags, page-level source quotes, prompt-injection detection, and a deterministic offline parser fallback that keeps intake working when free model keys are rate-limited.
+- Built **Relay**, a full-stack freight rate-confirmation workbench (**Next.js 15, React 19, FastAPI, SQLAlchemy 2, PostgreSQL 17**) that extracts 24 fields with page quotes via a **Claude Messages API** adapter (prompt caching + JSON-schema structured outputs) or a zero-cost local model pool, checks 7 deterministic rule families, and gates an idempotent TMS export.
+- Delivered **Model Context Protocol (MCP) & Agent Skill** artifacts: a stdio JSON-RPC 2.0 `relay_mcp` server (6 annotated tools, 2 resources, 1 triage prompt) and a `relay-ratecon-triage` skill enforcing human-in-the-loop approval on blocking money/carrier mismatches.
 - Built a **40-case eval harness** (24 dev / 16 holdout) with field accuracy, critical-field recall, flag precision/recall, decision accuracy, clean pass rate, latency, and failure slices; persisted runs feed an in-product Eval lab. Offline baseline: 0.981 field accuracy; live free-pool `auto` (healthy pool): 0.900 field accuracy, 0.871 flag recall, 0.871 flag precision, 1.000 clean pass rate, 4/40 extraction failures, 12.2s average latency.
-- Implemented a **human approval gate and idempotent export** with transactionally written audit events, unique `document_id` / `idempotency_key` constraints, read-only approved records, and a closed-loop `TMS-{load_number}` reference.
-- Shipped an **operator-focused UI** (intake ledger, side-by-side PDF review, exception cards with expected vs actual values, run timeline, eval lab, operations ledger), including a server-rendered PDF preview with PyMuPDF after the embedded viewer rendered blank.
-- **Validated delivery:** 56 backend tests across rules, extraction, API, and evals; frontend lint and production build pass; end-to-end browser flow verified through edit → save → re-check → approve → TMS sync and live sample upload.
+- Implemented a **human approval gate and idempotent export** with transactionally re-validated rules, audit events, unique `document_id` / `idempotency_key` constraints, read-only approved records, and a closed-loop `TMS-{load_number}` reference.
+- Shipped an **operator-focused UI** (intake ledger, side-by-side PDF review, exception cards with expected vs actual values, run timeline, eval lab, operations ledger) plus Docker Compose and GitHub Actions CI.
+- **Validated delivery:** 63 backend tests across rules, Claude/free-pool extraction, API, MCP server, and evals; frontend TypeScript, lint, and production build pass.
 
 ## Shorter two-line version
 
-- Built **Relay**, a Next.js + FastAPI + Postgres freight rate-confirmation workbench that extracts 24 fields with a free LLM pool, verifies math and TMS load records with deterministic rules, and gates a human-approved idempotent export; 56 backend tests and frontend build pass.
+- Built **Relay**, a Next.js + FastAPI + Postgres freight rate-confirmation workbench that extracts 24 fields with a free LLM pool, verifies math and TMS load records with deterministic rules, and gates a human-approved idempotent export; 63 backend tests and frontend build pass.
 - Built a 40-case eval harness with persisted runs and failure slices; offline baseline 0.981 field accuracy / 0.806 flag recall; live free-pool `auto` 0.900 field accuracy / 0.871 flag recall / 1.000 clean pass rate (4/40 extraction failures).
 
 ## Project entry for a portfolio site

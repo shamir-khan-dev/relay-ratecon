@@ -67,4 +67,4 @@ Tags overlap for multiple-flag cases, so the counts below sum to more than 40.
 | `report-auto-run1.json` | Live free-pool `auto` run taken while the pool was healthy, 4/40 failed. Used for the headline live figures in the README and case study. |
 | `report-auto.json` | Later `auto` stress run during a rate-limited window, 20/40 failed. Kept as the failure signal behind `docs/FAILURE_REPORT.md`; the production setting is the pinned primary free model with `auto` only as a fallback. |
 
-All three runs imported into the demo database use the same 40-case dataset (`fr-evals-v1`).
+All three runs use the same 40-case dataset (`fr-evals-v1`). The seeded demo database imports two runs: `report-offline.json` and `report-auto-run1.json`. `report-auto.json` is kept as failure evidence.
