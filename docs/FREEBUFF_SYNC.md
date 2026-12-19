@@ -39,7 +39,10 @@ Do not edit `.freebuff/project-id` or `.freebuff/.gitignore`.
 
 ## 5. CI Fix & Public Demo (2026-12-19)
 
+- Audit follow-ups: the rate limiter now sweeps expired keys on a timer and keys on the rightmost public forwarded address only when the direct peer is a loopback/private proxy, so spoofed `X-Forwarded-For` values neither bypass limits nor grow memory; tests cover both.
+- Backend Dockerfile now includes the two eval reports, imports them on boot, runs as non-root `relay`, writes to `/tmp`, and has a healthcheck; frontend Dockerfile runs as `node` with a healthcheck; README ADR count corrected to 6.
+
 - Pushed `main` to `https://github.com/shamir-khan-dev/relay-ratecon`; frontend CI passed and backend CI exposed MCP stdio failing on a fresh checkout because `backend/data/` did not exist.
 - `make_engine()` now creates the parent directory for SQLite URLs before connecting; added a regression test for first-run MCP bootstrap with a missing nested data directory.
-- Verified: 72 backend tests pass, MCP stdio initialize smoke test passes, public HTTPS tunnel serves the demo with CSP/HSTS, Secure HttpOnly cookie, PDF/preview from SQLite, and 403 for cross-site writes.
+- Verified: 75 backend tests pass, MCP stdio initialize smoke test passes, public HTTPS tunnel serves the demo with CSP/HSTS, Secure HttpOnly cookie, PDF/preview from SQLite, and 403 for cross-site writes.
 - Demo runtime uses a separate offline SQLite database under `.tools/online-demo/` so public visitors do not change the local Postgres demo.

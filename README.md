@@ -14,7 +14,7 @@ Built as a Forward Deployed Engineer (FDE) portfolio project: discovery, scoping
 - **Free model path**: local FreeLLMAPI at `http://127.0.0.1:3001/v1`, primary model `gemini-3.5-flash-lite`, automatic fallback to the free `auto` router, then the offline parser. No paid keys, no Ollama requirement.
 - **Data pack**: 9 synthetic rate-confirmation PDFs, 9 matching TMS load records, and 2 one-click upload samples.
 - **Eval pack**: 40 synthetic cases (24 dev / 16 holdout), a repeatable CLI runner, persisted runs, and three reports: offline baseline, healthy-pool live run, and later stress run.
-- **Docs**: case study, runbook, demo script, failure report, resume bullets, discovery log, and 5 ADRs.
+- **Docs**: case study, runbook, demo script, failure report, resume bullets, discovery log, and 6 ADRs.
 
 ## Architecture
 
@@ -175,7 +175,7 @@ backend/
       rules.py              deterministic validation and flag copy
     evals/runner.py         scoring, slices, CLI, DB import
   scripts/                  seed_demo.py, import_eval.py
-  tests/                    72 tests (rules, extractor, API, MCP, security, evals)
+  tests/                    75 tests (rules, extractor, API, MCP, security, evals)
 frontend/
   src/app/                  login, intake desk, review workbench, eval lab, operations
   src/components/           app shell, upload dialog, badges, UI primitives
@@ -195,7 +195,7 @@ cd backend && ../.venv/Scripts/python -m pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 72 passed, 1 third-party deprecation warning (`starlette.testclient`).
+The backend suite uses SQLite and offline extraction. It makes no network calls. Last local run: 75 passed, 1 third-party deprecation warning (`starlette.testclient`).
 
 ## Design decisions
 
