@@ -13,7 +13,12 @@ import httpx
 from pypdf import PdfReader
 
 from app.config import Settings
-from app.workflows.freight_rate_confirmation.prompt import build_messages
+from app.workflows.freight_rate_confirmation.prompt import (
+    EXTRACTION_JSON_SCHEMA,
+    build_anthropic_system_blocks,
+    build_anthropic_user_content,
+    build_messages,
+)
 from app.workflows.freight_rate_confirmation.schema import (
     FIELD_NAMES,
     PROMPT_VERSION,
@@ -98,6 +103,76 @@ def _call_llm(document_text: str, settings: Settings, repair: str | None = None)
     return str(content), tokens, returned_model
 
 
+def _call_anthropic(document_text: str, settings: Settings, repair: str | None = None) -> tuple[str, dict, str]:
+    api_key = settings.anthropic_api_key or settings.llm_api_key
+    if not api_key:
+        raise RuntimeError("Anthropic API key is not configured.")
+    model = settings.llm_model or "claude-opus-4-7"
+    if model in ("gemini-3.5-flash-lite", "offline-parser", "auto"):
+        model = "claude-opus-4-7"
+
+    messages: list[dict[str, Any]] = [{"role": "user", "content": build_anthropic_user_content(document_text)}]
+    if repair is not None:
+        messages.extend(
+            [
+                {"role": "assistant", "content": repair},
+                {
+                    "role": "user",
+                    "content": "That was not valid JSON. Return only the JSON object with all 24 keys.",
+                },
+            ]
+        )
+
+    thinking_enabled = (settings.llm_thinking or "").strip().lower() == "adaptive"
+    output_config: dict[str, Any] = {
+        "format": {"type": "json_schema", "schema": EXTRACTION_JSON_SCHEMA},
+    }
+    if settings.llm_effort:
+        output_config["effort"] = settings.llm_effort
+
+    payload: dict[str, Any] = {
+        "model": model,
+        "max_tokens": 16000 if thinking_enabled else 4096,
+        "system": build_anthropic_system_blocks(),
+        "messages": messages,
+        "output_config": output_config,
+    }
+    if thinking_enabled:
+        payload["thinking"] = {"type": "adaptive"}
+    elif "claude-opus-4-7" not in model:
+        payload["temperature"] = 0
+
+    headers = {
+        "content-type": "application/json",
+        "x-api-key": api_key,
+        "anthropic-version": "2023-06-01",
+    }
+    url = settings.anthropic_base_url.rstrip("/") + "/v1/messages"
+    with httpx.Client(timeout=settings.llm_timeout_seconds) as client:
+        response = client.post(url, headers=headers, json=payload)
+        response.raise_for_status()
+        data = response.json()
+
+    text_parts = [
+        block.get("text", "")
+        for block in (data.get("content") or [])
+        if isinstance(block, dict) and block.get("type") == "text"
+    ]
+    content = "\n".join(part for part in text_parts if part).strip()
+    usage = data.get("usage") or {}
+    prompt_tokens = (
+        int(usage.get("input_tokens") or 0)
+        + int(usage.get("cache_creation_input_tokens") or 0)
+        + int(usage.get("cache_read_input_tokens") or 0)
+    )
+    tokens = {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": int(usage.get("output_tokens") or 0),
+    }
+    returned_model = str(data.get("model") or model)
+    return content, tokens, returned_model
+
+
 def parse_extraction_json(content: str) -> dict:
     """Find and decode the JSON object in a model response."""
     if not isinstance(content, str) or not content.strip():
@@ -174,13 +249,15 @@ def extract_fields(
     failure_note = "Model extraction failed."
     # Free pools rate-limit individual models. Try the configured model first,
     # then let FreeLLMAPI's "auto" router pick another healthy free model.
+    is_anthropic = provider_name == "anthropic"
+    call_fn = _call_anthropic if is_anthropic else _call_llm
     candidates: list[tuple[Settings, bool]] = [(settings, False)]
-    if (settings.llm_model or "").strip().lower() != "auto":
+    if not is_anthropic and (settings.llm_model or "").strip().lower() != "auto":
         candidates.append((settings.model_copy(update={"llm_model": "auto"}), True))
     last_exc: Exception | None = None
     for candidate_settings, used_fallback_route in candidates:
         try:
-            raw, usage, returned_model = _call_llm(document_text, candidate_settings)
+            raw, usage, returned_model = call_fn(document_text, candidate_settings)
             tokens_in += usage["prompt_tokens"]
             tokens_out += usage["completion_tokens"]
             fields: dict[str, dict] | None = None
@@ -196,9 +273,9 @@ def extract_fields(
                     if attempt == 2:
                         break
                     if attempt == 0 and raw.strip():
-                        raw, usage2, returned_model2 = _call_llm(document_text, candidate_settings, repair=raw)
+                        raw, usage2, returned_model2 = call_fn(document_text, candidate_settings, repair=raw)
                     else:
-                        raw, usage2, returned_model2 = _call_llm(document_text, candidate_settings)
+                        raw, usage2, returned_model2 = call_fn(document_text, candidate_settings)
                     tokens_in += usage2["prompt_tokens"]
                     tokens_out += usage2["completion_tokens"]
                     returned_model = returned_model2 or returned_model

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "relay": {
+      "command": "./.venv/Scripts/python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "./backend",
+      "env": {
+        "LLM_PROVIDER": "heuristic",
+        "LLM_MODEL": "offline-parser"
+      }
+    }
+  }
+}

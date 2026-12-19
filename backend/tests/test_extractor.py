@@ -312,3 +312,80 @@ def test_extract_text_from_pdf_has_page_markers_and_blank_pdf_is_short():
     assert "RC-1042" in text
     short = ex.extract_text_from_pdf(blank_pdf())
     assert len(short.replace("<<<PAGE 1>>>", "").strip()) < 50
+
+
+def test_anthropic_provider_builds_cached_structured_messages_payload(monkeypatch):
+    import json
+    import httpx
+
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            payload = {
+                "load_number": {"value": "RC-1042", "confidence": 0.99, "page": 1, "quote": "Load No: RC-1042"},
+                "total_usd": {"value": 2700.0, "confidence": 0.98, "page": 1, "quote": "Total Agreed: $2,700.00"},
+            }
+            return {
+                "model": "claude-opus-4-7",
+                "content": [
+                    {"type": "thinking", "thinking": "Extracting fields..."},
+                    {"type": "text", "text": json.dumps(payload)},
+                ],
+                "usage": {
+                    "input_tokens": 120,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 1400,
+                    "output_tokens": 85,
+                },
+            }
+
+    class FakeClient:
+        def __init__(self, timeout=None):
+            captured["timeout"] = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, headers=None, json=None):
+            captured["url"] = url
+            captured["headers"] = headers
+            captured["json"] = json
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+
+    settings = Settings(
+        llm_provider="anthropic",
+        anthropic_api_key="sk-ant-test-key",
+        anthropic_base_url="https://api.anthropic.com",
+        llm_model="claude-opus-4-7",
+        llm_thinking="adaptive",
+        llm_effort="medium",
+        llm_fallback_to_heuristic=False,
+    )
+    result = ex.extract_fields(rate_text(), settings)
+    assert result.provider == "anthropic"
+    assert result.model == "claude-opus-4-7"
+    assert result.fallback_used is False
+    assert result.fields["load_number"]["value"] == "RC-1042"
+    assert result.fields["total_usd"]["value"] == 2700.0
+    assert result.tokens_in == 1520
+    assert result.tokens_out == 85
+
+    assert captured["url"] == "https://api.anthropic.com/v1/messages"
+    assert captured["headers"]["x-api-key"] == "sk-ant-test-key"
+    assert captured["headers"]["anthropic-version"] == "2023-06-01"
+    body = captured["json"]
+    assert "temperature" not in body  # Opus 4.7 rejects temperature
+    assert body["thinking"] == {"type": "adaptive"}
+    assert body["system"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert body["output_config"]["effort"] == "medium"
+    assert body["output_config"]["format"]["type"] == "json_schema"
+    assert "load_number" in body["output_config"]["format"]["schema"]["properties"]

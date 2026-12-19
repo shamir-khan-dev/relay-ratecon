@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     llm_fallback_model: str = "offline-parser"
     llm_timeout_seconds: float = 60.0
     llm_fallback_to_heuristic: bool = True
+    anthropic_api_key: str = ""
+    anthropic_base_url: str = "https://api.anthropic.com"
+    llm_thinking: str = "disabled"
+    llm_effort: str = "medium"
     session_secret: str = "dev-only-change-me"
     app_env: str = "development"
     inline_worker: bool = True
