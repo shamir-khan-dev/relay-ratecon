@@ -46,3 +46,9 @@ Do not edit `.freebuff/project-id` or `.freebuff/.gitignore`.
 - `make_engine()` now creates the parent directory for SQLite URLs before connecting; added a regression test for first-run MCP bootstrap with a missing nested data directory.
 - Verified: 75 backend tests pass, MCP stdio initialize smoke test passes, public HTTPS tunnel serves the demo with CSP/HSTS, Secure HttpOnly cookie, PDF/preview from SQLite, and 403 for cross-site writes.
 - Demo runtime uses a separate offline SQLite database under `.tools/online-demo/` so public visitors do not change the local Postgres demo.
+
+## 6. AutoSkill Session Review (2026-12-19)
+
+- Checked the `autoskill` entries in the skills registry. `k-dense-ai/scientific-agent-skills@autoskill` needs a running local screenpipe daemon (not running here), and `toolsai/auto-skill@auto-skill` has failed security audits, so neither was installed.
+- Applied the session-learning workflow from `nicknisi/claude-plugins@autoskill` (audits pass) directly to the active project skill, `.claude/skills/relay-ratecon-triage/SKILL.md`.
+- Skill updates from this session: patch requires a non-empty `fields` map (note-only saves are a workbench action); re-read the document after a patch to confirm blocking flags are cleared; `relay_validate_rate_confirmation` is the stateless preview tool; an `isError` approval returns the blocking rule codes and must not be retried blindly.
