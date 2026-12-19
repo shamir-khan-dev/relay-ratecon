@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
@@ -17,6 +18,10 @@ def utcnow() -> datetime:
 def make_engine(database_url: str) -> Engine:
     kwargs: dict = {"pool_pre_ping": True, "future": True}
     if database_url.startswith("sqlite"):
+        # A fresh checkout or CI runner may not have the data directory yet.
+        raw_path = database_url.removeprefix("sqlite:///").split("?", 1)[0]
+        if raw_path and raw_path != ":memory:":
+            Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}
     return create_engine(database_url, **kwargs)
 

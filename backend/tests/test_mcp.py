@@ -1,7 +1,31 @@
 import json
 from conftest import add_load_record, rate_text, upload_text
 
+from app.config import Settings
 from app.mcp_server import RelayMcpServer
+
+
+def test_mcp_stdio_bootstrap_creates_sqlite_directory(tmp_path):
+    db_file = tmp_path / "missing" / "nested" / "mcp.db"
+    server = RelayMcpServer(
+        settings=Settings(
+            database_url=f"sqlite:///{db_file.as_posix()}",
+            llm_provider="heuristic",
+            llm_model="offline-parser",
+            llm_fallback_model="offline-parser",
+            session_secret="test-session-secret",
+        )
+    )
+    res = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "ci"}},
+        }
+    )
+    assert res["result"]["serverInfo"]["name"] == "relay_mcp"
+    assert db_file.exists()
 
 
 def _make_server(app) -> RelayMcpServer:
