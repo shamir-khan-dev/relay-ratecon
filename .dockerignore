@@ -14,5 +14,6 @@ frontend
 evals/*
 !evals/report-offline.json
 !evals/report-auto-run1.json
+!evals/report-live.json
 docs
 *.log

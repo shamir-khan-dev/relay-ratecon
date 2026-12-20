@@ -8,5 +8,6 @@ cd "$(dirname "$0")/.."
 python scripts/seed_demo.py --reset --offline
 python scripts/import_eval.py --file ../evals/report-offline.json
 python scripts/import_eval.py --file ../evals/report-auto-run1.json
+python scripts/import_eval.py --file ../evals/report-live.json
 
 exec python -m uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"

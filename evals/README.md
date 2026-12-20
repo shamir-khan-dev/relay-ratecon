@@ -64,7 +64,8 @@ Tags overlap for multiple-flag cases, so the counts below sum to more than 40.
 | Report | What it is |
 | --- | --- |
 | `report-offline.json` | Offline parser baseline, 40 cases, 0 failed. |
-| `report-auto-run1.json` | Live free-pool `auto` run taken while the pool was healthy, 4/40 failed. Used for the headline live figures in the README and case study. |
+| `report-live.json` | Fresh production-config live run (pinned primary `gemini-3.5-flash-lite`, 2026-12-20), 40/40 passed with all metrics 1.000 and 4.9s average latency. Used for the headline live figures in the README and case study. |
+| `report-auto-run1.json` | Earlier live free-pool `auto` run taken while the pool was healthy, 4/40 failed. Kept for comparison. |
 | `report-auto.json` | Later `auto` stress run during a rate-limited window, 20/40 failed. Kept as the failure signal behind `docs/FAILURE_REPORT.md`; the production setting is the pinned primary free model with `auto` only as a fallback. |
 
-All three runs use the same 40-case dataset (`fr-evals-v1`). The seeded demo database imports two runs: `report-offline.json` and `report-auto-run1.json`. `report-auto.json` is kept as failure evidence.
+All four runs use the same 40-case dataset (`fr-evals-v1`). The seeded demo database imports three runs: `report-offline.json`, `report-auto-run1.json`, and `report-live.json`. `report-auto.json` is kept as failure evidence.

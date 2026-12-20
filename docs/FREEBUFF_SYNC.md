@@ -52,3 +52,13 @@ Do not edit `.freebuff/project-id` or `.freebuff/.gitignore`.
 - Checked the `autoskill` entries in the skills registry. `k-dense-ai/scientific-agent-skills@autoskill` needs a running local screenpipe daemon (not running here), and `toolsai/auto-skill@auto-skill` has failed security audits, so neither was installed.
 - Applied the session-learning workflow from `nicknisi/claude-plugins@autoskill` (audits pass) directly to the active project skill, `.claude/skills/relay-ratecon-triage/SKILL.md`.
 - Skill updates from this session: patch requires a non-empty `fields` map (note-only saves are a workbench action); re-read the document after a patch to confirm blocking flags are cleared; `relay_validate_rate_confirmation` is the stateless preview tool; an `isError` approval returns the blocking rule codes and must not be retried blindly.
+
+## 7. Completion Pass (2026-12-20)
+
+- Added root agent rules: `AGENTS.md` (stack, commands, layout, hard boundaries, conventions) and `CLAUDE.md` (imports `@AGENTS.md`).
+- Refreshed the production-config live eval against the healthy FreeLLMAPI pool: all 40 cases passed, all metrics 1.000, 0 failures, 4.9s average / 5.9s p95 latency. Saved as `evals/report-live.json`; it is now the headline live report in README, case study, failure report, and resume bullets.
+- Updated boot scripts (`backend/scripts/render_start.sh`, `backend/Dockerfile`, `.dockerignore`) and the runbook to import the fresh live report as the newest Eval lab run.
+- Validated `render.yaml` against Render's official blueprint schema (valid).
+- Restarted the public HTTPS tunnel after Cloudflare dropped the old one, and restarted the production API with the new `FRONTEND_ORIGIN`. Verified login, demo auth, 7 documents, PDF/preview 200, cross-site write 403, CSP/HSTS, Secure HttpOnly cookie, and `/api/docs` 404.
+- Checks: 75 backend tests pass, frontend `tsc --noEmit` / lint / build pass, GitHub Actions green on `0b1785e`.
+- Remaining: permanent Render deployment needs the user's Render login and GitHub authorization. Docker build/Compose is still unverified because Docker is not installed here.

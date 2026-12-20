@@ -4,14 +4,17 @@
 
 The live eval runs the 40-case dataset with `--provider freellmapi` and the offline parser fallback disabled, so model failures count as failures. FreeLLMAPI fronts free models with tight provider quotas. Results depend heavily on whether the pool is healthy when the run starts.
 
-Two `auto` runs told different stories:
+Two `auto` runs told different stories. A later run of the production configuration (pinned primary model, healthy pool) passed all 40 cases:
 
 | Run | Report | Failed cases | Field accuracy | Flag precision / recall | Clean pass | Avg latency | p95 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Run 1 — `auto`, healthy pool | `evals/report-auto-run1.json` | 4 / 40 | 0.900 | 0.871 / 0.871 | 1.000 | 12.2 s | 45.5 s |
 | Run 2 — `auto`, pool rate-limited | `evals/report-auto.json` | 20 / 40 | 0.500 | 0.387 / 0.387 | 0.889 | 47.2 s | 88.1 s |
+| Run 3 — pinned `gemini-3.5-flash-lite`, healthy pool (production config) | `evals/report-live.json` | 0 / 40 | 1.000 | 1.000 / 1.000 | 1.000 | 4.9 s | 5.9 s |
 
 Run 1 was taken while the pool was healthy. On the 36 cases that extracted, deterministic rule scoring was perfect: all 9 clean cases passed, and flag precision and recall were 100% on those cases. Run 2 happened after repeated eval, probe, and seed calls had exhausted several free keys. It is the more important failure signal because it shows what happens when `auto` is used as the primary path.
+
+Run 3 (`evals/report-live.json`, 2026-12-20) is the fresh production-config run: pinned primary `gemini-3.5-flash-lite` with `auto` only as a fallback and the offline fallback disabled for scoring. It passed all 40 cases with no failures. Treat it as one sample on synthetic data: free-pool health still varies by time of day.
 
 ## Run 1 failures
 
@@ -52,7 +55,7 @@ Run 2 used the retry fixes above and `--model auto --concurrency 3`. It produced
 - **Use the pinned primary as the production model.** `LLM_MODEL=gemini-3.5-flash-lite`; the extractor tries the primary first and uses `auto` only as a fallback. `auto` is no longer the default path.
 - **Keep the offline parser fallback for uploads.** A paused key cannot block intake; the document records `offline-parser` when the fallback answers.
 - **Keep eval honest.** Eval runs still disable the offline parser fallback and store the process exit and report files.
-- **Keep the primary path testable.** `docs/RUNBOOK.md` has separate commands for a pinned-primary run (written to `evals/report-live.json`) and the `auto` stress run. The checked-in live report `evals/report-auto-run1.json` is the healthy-pool 40-case run used for the headline figures in `README.md` and `docs/CASE_STUDY.md`.
+- **Keep the primary path testable.** `docs/RUNBOOK.md` has separate commands for the pinned-primary run (`evals/report-live.json`) and the `auto` stress run. `evals/report-live.json` is the fresh healthy-pool production-config run used for the headline live figures in `README.md` and `docs/CASE_STUDY.md`; `evals/report-auto-run1.json` and `evals/report-auto.json` are kept as comparison and failure evidence.
 
 ## Residual risks
 

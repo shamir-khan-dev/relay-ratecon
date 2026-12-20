@@ -139,16 +139,17 @@ The backend test suite uses SQLite and offline extraction; it makes no network c
 
 1. Stop the frontend and backend if needed.
 2. Run `scripts/seed_demo.py --reset`.
-3. Re-import the eval reports if the Eval lab needs data (the seed clears runs). Import the offline baseline, then the live report, so the live run is latest:
+3. Re-import the eval reports if the Eval lab needs data (the seed clears runs). Import the offline baseline, the healthy-pool `auto` run, then the fresh production-config live run, so the newest run is latest:
    `cd backend && ../.venv/Scripts/python scripts/import_eval.py --file ../evals/report-offline.json`
    `cd backend && ../.venv/Scripts/python scripts/import_eval.py --file ../evals/report-auto-run1.json`
+   `cd backend && ../.venv/Scripts/python scripts/import_eval.py --file ../evals/report-live.json`
 4. Restart the backend and frontend.
 
 The seed is idempotent: it recreates the Northline Freight workspace, Dana Okafor, nine synthetic load records, and seven processed demo documents.
 
 ## 10. Troubleshooting
 
-- **Model calls return 429 or are slow.** The free pool rate-limits individual models. Keep `LLM_MODEL=auto` for the demo, lower eval concurrency, or run in `heuristic` mode. The upload pipeline tries the configured model, then the `auto` route, then the offline parser when fallback is enabled.
+- **Model calls return 429 or are slow.** The free pool rate-limits individual models. Keep the pinned primary model (`LLM_MODEL=gemini-3.5-flash-lite`) for the demo, lower eval concurrency, or run in `heuristic` mode. The upload pipeline tries the configured model, then the `auto` route, then the offline parser when fallback is enabled.
 - **The Eval lab shows an old run.** Seed resets eval runs. Re-import the report or run the eval with `--import-db`.
 - **Upload says "no readable text layer".** The PDF is probably a scan. OCR is a non-goal for v1; the document is marked `failed` and stays attached.
 - **The source PDF preview is blank or 404.** The preview endpoint renders the first page with PyMuPDF from the PDF bytes stored in the database and caches `<pdf>.preview.png` in `STORAGE_DIR`. Check that the uploaded PDF is valid and the storage folder is writable. "Open PDF" always serves the original file.

@@ -111,19 +111,21 @@ The first review screen used an `<iframe>` for the PDF, which rendered as a dark
 
 ## Results
 
-| Metric | Offline parser baseline | Live free-pool (`auto`, healthy pool) |
-| --- | ---: | ---: |
-| Field accuracy | 0.981 | 0.900 |
-| Critical-field recall | 0.961 | 0.900 |
-| Flag precision | 0.671 | 0.871 |
-| Flag recall | 0.806 | 0.871 |
-| Decision accuracy | 0.900 | 0.900 |
-| Clean pass rate | 0.556 | 1.000 |
-| Failed cases | 0 / 40 | 4 / 40 |
-| Avg latency | offline | 12.2 s |
-| p95 latency | offline | 45.5 s |
+| Metric | Offline parser baseline | Live free primary (production config) | Live free-pool (`auto`, earlier healthy pool) |
+| --- | ---: | ---: | ---: |
+| Field accuracy | 0.981 | 1.000 | 0.900 |
+| Critical-field recall | 0.961 | 1.000 | 0.900 |
+| Flag precision | 0.671 | 1.000 | 0.871 |
+| Flag recall | 0.806 | 1.000 | 0.871 |
+| Decision accuracy | 0.900 | 1.000 | 0.900 |
+| Clean pass rate | 0.556 | 1.000 | 1.000 |
+| Failed cases | 0 / 40 | 0 / 40 | 4 / 40 |
+| Avg latency | offline | 4.9 s | 12.2 s |
+| p95 latency | offline | 5.9 s | 45.5 s |
 
-The live numbers are from the first free-pool `auto` run (`evals/report-auto-run1.json`) while the pool was healthy. On the 36 cases that extracted, deterministic rule scoring was perfect: all 9 clean cases passed and flag precision/recall were 100% on those cases. A later `auto` stress run (`evals/report-auto.json`) during a rate-limited window failed 20 of 40 cases and averaged 47.2s, which is why the production setting is the pinned primary free model with `auto` only as a fallback. That failure mode, the retry and timeout changes, and the residual risk are documented in `docs/FAILURE_REPORT.md`.
+The fresh live run (`evals/report-live.json`, 2026-12-20) uses the production configuration: pinned primary `gemini-3.5-flash-lite` with `auto` only as a fallback and the offline fallback disabled for scoring. It passed all 40 cases with every metric at 1.000, 0 failures, 4.9s average and 5.9s p95 latency. It is one sample on a synthetic dataset built from the rule spec, not proof of real-world accuracy.
+
+An earlier free-pool `auto` run (`evals/report-auto-run1.json`) while the pool was healthy had 4 extraction failures and 12.2s average latency. A later `auto` stress run (`evals/report-auto.json`) during a rate-limited window failed 20 of 40 cases and averaged 47.2s, which is why the production setting is the pinned primary free model with `auto` only as a fallback. That failure mode, the retry and timeout changes, and the residual risk are documented in `docs/FAILURE_REPORT.md`.
 
 The offline run shows why deterministic rules alone are not enough: the parser gets most fields right but produces weak clean pass rate and flag precision. The live run shows the model path's field accuracy and clean pass rate, with failures and latency exposed rather than hidden.
 
@@ -164,7 +166,7 @@ Full details, including the second live run, are in `docs/FAILURE_REPORT.md`.
 
 - Live demo: `http://127.0.0.1:3000/login` when the local servers are running.
 - Discovery post: `https://www.linkedin.com/feed/update/urn:li:share:7539227046246334464/`
-- Eval reports: `evals/report-offline.json`, `evals/report-auto-run1.json`, `evals/report-auto.json`
+- Eval reports: `evals/report-offline.json`, `evals/report-live.json`, `evals/report-auto-run1.json`, `evals/report-auto.json`
 - Runbook: `docs/RUNBOOK.md`
 - Demo script: `docs/DEMO_SCRIPT.md`
 - Failure report: `docs/FAILURE_REPORT.md`

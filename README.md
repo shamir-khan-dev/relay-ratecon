@@ -13,7 +13,7 @@ Built as a Forward Deployed Engineer (FDE) portfolio project: discovery, scoping
 - **Freight workflow pack**: 24 canonical fields, a versioned prompt (`fr-ratecon-v1`), 11 rule codes across 7 rule families, and a deterministic offline parser fallback.
 - **Free model path**: local FreeLLMAPI at `http://127.0.0.1:3001/v1`, primary model `gemini-3.5-flash-lite`, automatic fallback to the free `auto` router, then the offline parser. No paid keys, no Ollama requirement.
 - **Data pack**: 9 synthetic rate-confirmation PDFs, 9 matching TMS load records, and 2 one-click upload samples.
-- **Eval pack**: 40 synthetic cases (24 dev / 16 holdout), a repeatable CLI runner, persisted runs, and three reports: offline baseline, healthy-pool live run, and later stress run.
+- **Eval pack**: 40 synthetic cases (24 dev / 16 holdout), a repeatable CLI runner, persisted runs, and four reports: offline baseline, fresh production-config live run, earlier healthy-pool `auto` run, and later stress run.
 - **Docs**: case study, runbook, demo script, failure report, resume bullets, discovery log, and 6 ADRs.
 
 ## Architecture
@@ -69,25 +69,26 @@ The 9 critical fields are `load_number`, `reference_number`, `carrier_name`, `ca
 
 ## Eval results
 
-Dataset: `fr-evals-v1`, 40 synthetic cases, 24 dev / 16 holdout. Reports: `evals/report-offline.json` (offline baseline), `evals/report-auto-run1.json` (live free pool, healthy-pool run), and `evals/report-auto.json` (later free-pool `auto` stress run).
+Dataset: `fr-evals-v1`, 40 synthetic cases, 24 dev / 16 holdout. Reports: `evals/report-offline.json` (offline baseline), `evals/report-live.json` (fresh production-config run: pinned primary `gemini-3.5-flash-lite`, 2026-12-20), `evals/report-auto-run1.json` (earlier free-pool `auto` run while healthy), and `evals/report-auto.json` (later free-pool `auto` stress run).
 
-| Metric | Offline parser baseline | Live free-pool (`auto`, healthy pool) |
-| --- | ---: | ---: |
-| Field accuracy (24 fields) | 0.981 | 0.900 |
-| Critical-field recall (9 fields) | 0.961 | 0.900 |
-| Flag precision | 0.671 | 0.871 |
-| Flag recall | 0.806 | 0.871 |
-| Decision accuracy | 0.900 | 0.900 |
-| Clean pass rate | 0.556 | 1.000 |
-| Failed cases | 0 / 40 | 4 / 40 |
-| Avg latency | offline | 12.2 s |
-| p95 latency | offline | 45.5 s |
+| Metric | Offline parser baseline | Live free primary (production config) | Live free-pool (`auto`, earlier healthy pool) |
+| --- | ---: | ---: | ---: |
+| Field accuracy (24 fields) | 0.981 | 1.000 | 0.900 |
+| Critical-field recall (9 fields) | 0.961 | 1.000 | 0.900 |
+| Flag precision | 0.671 | 1.000 | 0.871 |
+| Flag recall | 0.806 | 1.000 | 0.871 |
+| Decision accuracy | 0.900 | 1.000 | 0.900 |
+| Clean pass rate | 0.556 | 1.000 | 1.000 |
+| Failed cases | 0 / 40 | 0 / 40 | 4 / 40 |
+| Avg latency | offline | 4.9 s | 12.2 s |
+| p95 latency | offline | 5.9 s | 45.5 s |
 
 How to read this:
 
 - The offline parser is precise on fields but weak on clean pass rate and flag precision; it shows why deterministic rules and evals matter.
-- The live run measures the model path with fallback disabled, so model failures count as failures. The production upload path keeps fallback enabled so a paused free key does not break intake.
-- The live numbers above are from the first free-pool `auto` run while the pool was healthy, before the retry and timeout fixes. A later `auto` stress run during a rate-limited window produced 20 failed cases (field accuracy 0.50, average 47.2s) even with retries; the free router is not stable enough to be the primary path. The production setting is therefore the pinned primary free model with `auto` only as a fallback. Both `auto` reports are kept in `evals/`, and `docs/FAILURE_REPORT.md` explains what changed.
+- This is a live run of the production config with fallback disabled, so model failures count as failures. The production upload path keeps fallback enabled so a paused free key does not break intake.
+- The fresh run (`evals/report-live.json`) used the pinned primary `gemini-3.5-flash-lite` with `auto` only as a fallback and passed all 40 cases: 1.000 field accuracy, flag precision/recall, decision accuracy, and clean pass rate, 0 failures, 4.9s average and 5.9s p95 latency. It is one sample on a synthetic dataset built from the rule spec, not proof of real-world accuracy.
+- An earlier free-pool `auto` run while the pool was healthy (`evals/report-auto-run1.json`) had 4 extraction failures and 12.2s average latency. A later `auto` stress run during a rate-limited window (`evals/report-auto.json`) produced 20 failed cases (field accuracy 0.50, average 47.2s) even with retries, so `auto` is not stable enough to be the primary path. Both `auto` reports are kept in `evals/`, and `docs/FAILURE_REPORT.md` explains what changed.
 - The dataset is synthetic and built from the rule spec. It is a regression suite, not proof of real-world accuracy. Real, consented, de-identified rate confirmations are the next eval step.
 - FreeLLMAPI `auto` routes across healthy free models, so per-case routed models vary; the report says so.
 
@@ -186,6 +187,7 @@ evals/                      dataset.jsonl, dataset.meta.json, generator, reports
 docs/                       CONTRACT.md, CASE_STUDY.md, RUNBOOK.md, DEMO_SCRIPT.md,
                             FAILURE_REPORT.md, RESUME_BULLETS.md, DISCOVERY_LOG.md, adr/
 render.yaml                 free Render blueprint (API + web + Postgres)
+AGENTS.md / CLAUDE.md      repo rules, commands, and boundaries for coding agents
 .claude/skills/             auto-skill router and relay-ratecon-triage SOP
 ```
 
@@ -234,3 +236,4 @@ The backend suite uses SQLite and offline extraction. It makes no network calls.
 - `docs/adr/` — architecture decision records.
 - `docs/CONTRACT.md` — build contract and API/UI/data spec.
 - `docs/AUTO_SKILL_LOG.md` — Auto Skill pass history: area, skill used, check result.
+- `AGENTS.md` — commands, layout, boundaries, and conventions for coding agents (imported by `CLAUDE.md`).
